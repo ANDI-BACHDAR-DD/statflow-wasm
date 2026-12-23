@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/libre-franklin/wght.css";
+@import "@fontsource-variable/stix-two-text/wght.css";
+@import "@fontsource-variable/stix-two-text/wght-italic.css";
+
+@theme {
+  --font-sans: "Libre Franklin Variable", system-ui, sans-serif;
+  /* The typeface journals set statistics in. Used for results and nothing else, so output is recognizable at a glance. */
+  --font-stat: "STIX Two Text Variable", "Times New Roman", serif;
+  --color-ink: #241c2b;
+  --color-muted: #62586b;
+  --color-line: #d9d2de;
+  --color-ground: #f5f2f7;
+  --color-paper: #ffffff;
+  --color-brand: #6f2a5c;
+  --color-brand-dark: #521d44;
+  --color-brand-soft: #f1e3ec;
+  /* Data colours from the Okabe–Ito palette, which stays readable with every common kind of colour blindness. */
+  --color-group-a: #d55e00;
+  --color-group-b: #0072b2;
+  --color-ok: #00664a;
+  --color-ok-soft: #dcefe8;
+  --color-warn: #7a5200;
+  --color-warn-soft: #fbedc9;
+  --color-danger: #a8280f;
+  --color-danger-soft: #fbe4dd;
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { color-scheme: only light; scroll-behavior: smooth; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; }
+  p, li, dd { text-wrap: pretty; }
+  table, .num { font-variant-numeric: tabular-nums; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+}
+
+@utility stat {
+  font-family: var(--font-stat);
+  font-size: 1.06em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

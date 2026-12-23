@@ -1,0 +1,3535 @@
+[
+ {
+  "slug": "clinical-trial",
+  "title": "Randomized clinical trial",
+  "design": "Two-arm parallel trial",
+  "question": "Does Drug A lower inflammation more than placebo after 12 weeks?",
+  "summary": "240 patients at four sites, randomized to Drug A or placebo. The outcome is C-reactive protein, which is strongly right-skewed. An ordinary t-test misses the effect here, and a rank-based test finds it.",
+  "notes": [
+   "Drug A lowers CRP by about a third.",
+   "Four patients on Drug A have an infection at week 12, with very high readings.",
+   "13 patients have no week 12 visit."
+  ],
+  "rowCount": 240,
+  "files": [
+   {
+    "format": "csv",
+    "path": "/datasets/clinical-trial.csv",
+    "bytes": 13585,
+    "sha256": "d732f761f414b9f9e89e17a94447cbd1de0f4ebb09a8d34c2802710f47de625e"
+   }
+  ],
+  "variables": [
+   {
+    "name": "patient_id",
+    "label": "Patient",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "role": "ID",
+    "summary": {
+     "missing": 0,
+     "unique": 240,
+     "counts": [
+      [
+       "P001",
+       1
+      ],
+      [
+       "P002",
+       1
+      ],
+      [
+       "P003",
+       1
+      ],
+      [
+       "P004",
+       1
+      ],
+      [
+       "P005",
+       1
+      ],
+      [
+       "P006",
+       1
+      ],
+      [
+       "P007",
+       1
+      ],
+      [
+       "P008",
+       1
+      ],
+      [
+       "P009",
+       1
+      ],
+      [
+       "P010",
+       1
+      ],
+      [
+       "P011",
+       1
+      ],
+      [
+       "P012",
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "name": "site",
+    "label": "Study site",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 4,
+     "counts": [
+      [
+       "Site 1",
+       60
+      ],
+      [
+       "Site 2",
+       60
+      ],
+      [
+       "Site 3",
+       60
+      ],
+      [
+       "Site 4",
+       60
+      ]
+     ]
+    }
+   },
+   {
+    "name": "arm",
+    "label": "Treatment arm",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "role": "GROUP",
+    "valueLabels": {
+     "Drug A": "Drug A",
+     "Placebo": "Placebo"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "Drug A",
+       120
+      ],
+      [
+       "Placebo",
+       120
+      ]
+     ]
+    }
+   },
+   {
+    "name": "age",
+    "label": "Age (years)",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 55.8,
+     "sd": 11.7438,
+     "min": 29.0,
+     "q1": 48.0,
+     "median": 55.0,
+     "q3": 63.0,
+     "max": 84.0,
+     "skew": 0.221047,
+     "histogram": {
+      "from": 29.0,
+      "to": 84.0,
+      "counts": [
+       3,
+       3,
+       2,
+       7,
+       7,
+       11,
+       11,
+       13,
+       19,
+       15,
+       24,
+       19,
+       15,
+       21,
+       12,
+       5,
+       14,
+       10,
+       7,
+       5,
+       4,
+       5,
+       3,
+       5
+      ]
+     }
+    }
+   },
+   {
+    "name": "sex",
+    "label": "Sex",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "Female",
+       137
+      ],
+      [
+       "Male",
+       103
+      ]
+     ]
+    }
+   },
+   {
+    "name": "bmi",
+    "label": "Body mass index (kg/m²)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 27.9696,
+     "sd": 4.18889,
+     "min": 17.5,
+     "q1": 25.3,
+     "median": 28.15,
+     "q3": 30.6,
+     "max": 38.4,
+     "skew": -0.161136,
+     "histogram": {
+      "from": 17.5,
+      "to": 38.4,
+      "counts": [
+       3,
+       2,
+       7,
+       6,
+       5,
+       4,
+       10,
+       11,
+       14,
+       11,
+       15,
+       29,
+       21,
+       18,
+       22,
+       16,
+       13,
+       9,
+       5,
+       11,
+       2,
+       1,
+       1,
+       4
+      ]
+     }
+    }
+   },
+   {
+    "name": "smoker",
+    "label": "Current smoker",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "valueLabels": {
+     "No": "No",
+     "Yes": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "No",
+       182
+      ],
+      [
+       "Yes",
+       58
+      ]
+     ]
+    }
+   },
+   {
+    "name": "crp_baseline",
+    "label": "CRP at baseline (mg/L)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 10.1182,
+     "sd": 7.43182,
+     "min": 1.16,
+     "q1": 5.1,
+     "median": 8.805,
+     "q3": 12.9425,
+     "max": 69.63,
+     "skew": 2.90489,
+     "histogram": {
+      "from": 1.16,
+      "to": 69.63,
+      "counts": [
+       41,
+       49,
+       54,
+       31,
+       26,
+       13,
+       8,
+       5,
+       7,
+       2,
+       2,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "crp_week12",
+    "label": "CRP at week 12 (mg/L)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "role": "OUTCOME",
+    "summary": {
+     "missing": 13,
+     "mean": 9.27101,
+     "sd": 9.69822,
+     "min": 0.46,
+     "q1": 3.63,
+     "median": 6.3,
+     "q3": 11.405,
+     "max": 78.03,
+     "skew": 3.37141,
+     "histogram": {
+      "from": 0.46,
+      "to": 78.03,
+      "counts": [
+       59,
+       64,
+       35,
+       25,
+       15,
+       12,
+       2,
+       3,
+       2,
+       4,
+       1,
+       0,
+       2,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "pain_baseline",
+    "label": "Pain at baseline (0 to 100)",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 57.625,
+     "sd": 14.3446,
+     "min": 19.0,
+     "q1": 48.0,
+     "median": 58.0,
+     "q3": 68.0,
+     "max": 91.0,
+     "skew": -0.151697,
+     "histogram": {
+      "from": 19.0,
+      "to": 91.0,
+      "counts": [
+       2,
+       1,
+       3,
+       2,
+       5,
+       8,
+       7,
+       8,
+       11,
+       16,
+       15,
+       17,
+       23,
+       22,
+       18,
+       13,
+       21,
+       10,
+       14,
+       7,
+       8,
+       2,
+       4,
+       3
+      ]
+     }
+    }
+   },
+   {
+    "name": "pain_week12",
+    "label": "Pain at week 12 (0 to 100)",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 13,
+     "mean": 42.0485,
+     "sd": 18.5985,
+     "min": 0.0,
+     "q1": 30.0,
+     "median": 42.0,
+     "q3": 54.0,
+     "max": 91.0,
+     "skew": 0.0897708,
+     "histogram": {
+      "from": 0.0,
+      "to": 91.0,
+      "counts": [
+       6,
+       1,
+       4,
+       6,
+       6,
+       7,
+       14,
+       19,
+       14,
+       12,
+       21,
+       25,
+       21,
+       12,
+       12,
+       12,
+       8,
+       8,
+       4,
+       5,
+       3,
+       4,
+       1,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "name": "adverse_event",
+    "label": "Any adverse event",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "valueLabels": {
+     "No": "No",
+     "Yes": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "No",
+       208
+      ],
+      [
+       "Yes",
+       32
+      ]
+     ]
+    }
+   }
+  ],
+  "preview": [
+   [
+    "P001",
+    "Site 1",
+    "Placebo",
+    53,
+    "Female",
+    21.8,
+    "No",
+    4.51,
+    5.75,
+    59,
+    67,
+    "No"
+   ],
+   [
+    "P002",
+    "Site 1",
+    "Placebo",
+    42,
+    "Female",
+    27.1,
+    "No",
+    6.11,
+    8.59,
+    74,
+    56,
+    "No"
+   ],
+   [
+    "P003",
+    "Site 1",
+    "Drug A",
+    65,
+    "Male",
+    34.5,
+    "No",
+    29.48,
+    11.09,
+    68,
+    55,
+    "No"
+   ],
+   [
+    "P004",
+    "Site 1",
+    "Drug A",
+    56,
+    "Male",
+    31.6,
+    "No",
+    8.16,
+    7.57,
+    61,
+    27,
+    "No"
+   ],
+   [
+    "P005",
+    "Site 1",
+    "Placebo",
+    75,
+    "Male",
+    29.2,
+    "No",
+    12.34,
+    49.01,
+    68,
+    73,
+    "Yes"
+   ],
+   [
+    "P006",
+    "Site 1",
+    "Placebo",
+    54,
+    "Male",
+    30.5,
+    "No",
+    13.12,
+    5.83,
+    60,
+    44,
+    "Yes"
+   ],
+   [
+    "P007",
+    "Site 1",
+    "Drug A",
+    66,
+    "Female",
+    22.3,
+    "No",
+    1.83,
+    1.24,
+    32,
+    0,
+    "No"
+   ],
+   [
+    "P008",
+    "Site 1",
+    "Drug A",
+    54,
+    "Female",
+    24.9,
+    "No",
+    7.27,
+    7.7,
+    59,
+    42,
+    "No"
+   ]
+  ]
+ },
+ {
+  "slug": "minimum-wage",
+  "title": "Regional minimum wage policy",
+  "design": "Balanced panel, 120 regions over 12 quarters",
+  "question": "Did raising the minimum wage reduce teen employment?",
+  "summary": "42 of 120 regions raise their minimum wage by 2.00 in 2024 Q3. They were richer and more urban to begin with, so comparing regions directly gives the wrong answer. Use difference-in-differences or matching.",
+  "notes": [
+   "The simulated effect on teen employment is −0.90 percentage points.",
+   "Employment follows the same trend in both groups before the change.",
+   "Regions that acted had higher incomes, which hides the effect in a plain comparison."
+  ],
+  "rowCount": 1440,
+  "files": [
+   {
+    "format": "csv",
+    "path": "/datasets/minimum-wage.csv",
+    "bytes": 91910,
+    "sha256": "ee4c9c8cc54119d06e587c64ef0748ce7a56234f84590e98c33773bdc573f37f"
+   }
+  ],
+  "variables": [
+   {
+    "name": "region_id",
+    "label": "Region",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "role": "ID",
+    "summary": {
+     "missing": 0,
+     "unique": 120,
+     "counts": [
+      [
+       "R001",
+       12
+      ],
+      [
+       "R002",
+       12
+      ],
+      [
+       "R003",
+       12
+      ],
+      [
+       "R004",
+       12
+      ],
+      [
+       "R005",
+       12
+      ],
+      [
+       "R006",
+       12
+      ],
+      [
+       "R007",
+       12
+      ],
+      [
+       "R008",
+       12
+      ],
+      [
+       "R009",
+       12
+      ],
+      [
+       "R010",
+       12
+      ],
+      [
+       "R011",
+       12
+      ],
+      [
+       "R012",
+       12
+      ]
+     ]
+    }
+   },
+   {
+    "name": "quarter",
+    "label": "Quarter",
+    "type": "VARCHAR",
+    "scale": "ORDINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 12,
+     "counts": [
+      [
+       "2023 Q1",
+       120
+      ],
+      [
+       "2023 Q2",
+       120
+      ],
+      [
+       "2023 Q3",
+       120
+      ],
+      [
+       "2023 Q4",
+       120
+      ],
+      [
+       "2024 Q1",
+       120
+      ],
+      [
+       "2024 Q2",
+       120
+      ],
+      [
+       "2024 Q3",
+       120
+      ],
+      [
+       "2024 Q4",
+       120
+      ],
+      [
+       "2025 Q1",
+       120
+      ],
+      [
+       "2025 Q2",
+       120
+      ],
+      [
+       "2025 Q3",
+       120
+      ],
+      [
+       "2025 Q4",
+       120
+      ]
+     ]
+    }
+   },
+   {
+    "name": "period",
+    "label": "Period (1 to 12)",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 12,
+     "counts": [
+      [
+       "1",
+       120
+      ],
+      [
+       "10",
+       120
+      ],
+      [
+       "11",
+       120
+      ],
+      [
+       "12",
+       120
+      ],
+      [
+       "2",
+       120
+      ],
+      [
+       "3",
+       120
+      ],
+      [
+       "4",
+       120
+      ],
+      [
+       "5",
+       120
+      ],
+      [
+       "6",
+       120
+      ],
+      [
+       "7",
+       120
+      ],
+      [
+       "8",
+       120
+      ],
+      [
+       "9",
+       120
+      ]
+     ],
+     "median": 6.5,
+     "mean": 6.5,
+     "sd": 3.45325
+    }
+   },
+   {
+    "name": "raised_minimum",
+    "label": "Region raised its minimum wage",
+    "type": "INTEGER",
+    "scale": "NOMINAL",
+    "role": "GROUP",
+    "valueLabels": {
+     "0": "No",
+     "1": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "0",
+       936
+      ],
+      [
+       "1",
+       504
+      ]
+     ]
+    }
+   },
+   {
+    "name": "post",
+    "label": "After the change (2024 Q3 or later)",
+    "type": "INTEGER",
+    "scale": "NOMINAL",
+    "valueLabels": {
+     "0": "No",
+     "1": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "0",
+       720
+      ],
+      [
+       "1",
+       720
+      ]
+     ]
+    }
+   },
+   {
+    "name": "minimum_wage",
+    "label": "Minimum wage (per hour)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 11.45,
+     "sd": 0.794526,
+     "min": 11.0,
+     "q1": 11.0,
+     "median": 11.1,
+     "q3": 11.2,
+     "max": 13.2,
+     "skew": 1.68176,
+     "histogram": {
+      "from": 11.0,
+      "to": 13.2,
+      "counts": [
+       480,
+       396,
+       312,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       84,
+       168
+      ]
+     }
+    }
+   },
+   {
+    "name": "average_wage",
+    "label": "Average wage (per hour)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 15.8803,
+     "sd": 0.943287,
+     "min": 13.04,
+     "q1": 15.26,
+     "median": 15.83,
+     "q3": 16.44,
+     "max": 19.18,
+     "skew": 0.258423,
+     "histogram": {
+      "from": 13.04,
+      "to": 19.18,
+      "counts": [
+       5,
+       6,
+       8,
+       19,
+       23,
+       30,
+       88,
+       88,
+       135,
+       165,
+       174,
+       149,
+       144,
+       121,
+       77,
+       74,
+       38,
+       39,
+       21,
+       23,
+       1,
+       2,
+       2,
+       8
+      ]
+     }
+    }
+   },
+   {
+    "name": "teen_employment_rate",
+    "label": "Teen employment rate (%)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "role": "OUTCOME",
+    "summary": {
+     "missing": 0,
+     "mean": 30.442,
+     "sd": 2.83285,
+     "min": 22.34,
+     "q1": 28.6475,
+     "median": 30.37,
+     "q3": 32.4025,
+     "max": 38.53,
+     "skew": -0.0253183,
+     "histogram": {
+      "from": 22.34,
+      "to": 38.53,
+      "counts": [
+       6,
+       6,
+       15,
+       18,
+       24,
+       49,
+       64,
+       69,
+       71,
+       122,
+       140,
+       148,
+       119,
+       135,
+       105,
+       108,
+       66,
+       52,
+       43,
+       34,
+       24,
+       18,
+       1,
+       3
+      ]
+     }
+    }
+   },
+   {
+    "name": "unemployment_rate",
+    "label": "Unemployment rate (%)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 6.4368,
+     "sd": 1.0027,
+     "min": 3.4,
+     "q1": 5.77,
+     "median": 6.4,
+     "q3": 7.16,
+     "max": 9.08,
+     "skew": -0.0810693,
+     "histogram": {
+      "from": 3.4,
+      "to": 9.08,
+      "counts": [
+       4,
+       7,
+       11,
+       16,
+       16,
+       22,
+       35,
+       43,
+       95,
+       105,
+       153,
+       134,
+       119,
+       123,
+       98,
+       115,
+       79,
+       70,
+       78,
+       54,
+       35,
+       19,
+       6,
+       3
+      ]
+     }
+    }
+   },
+   {
+    "name": "median_income",
+    "label": "Median household income (thousands)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 53.5092,
+     "sd": 6.16672,
+     "min": 37.5,
+     "q1": 49.475,
+     "median": 53.65,
+     "q3": 56.925,
+     "max": 69.5,
+     "skew": 0.236829,
+     "histogram": {
+      "from": 37.5,
+      "to": 69.5,
+      "counts": [
+       12,
+       0,
+       36,
+       0,
+       48,
+       24,
+       24,
+       96,
+       120,
+       132,
+       144,
+       84,
+       132,
+       132,
+       156,
+       48,
+       36,
+       60,
+       48,
+       24,
+       0,
+       24,
+       48,
+       12
+      ]
+     }
+    }
+   },
+   {
+    "name": "urban_share",
+    "label": "Urban share of population",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 0.588075,
+     "sd": 0.156956,
+     "min": 0.181,
+     "q1": 0.473,
+     "median": 0.5815,
+     "q3": 0.71625,
+     "max": 0.891,
+     "skew": -0.110568,
+     "histogram": {
+      "from": 0.181,
+      "to": 0.891,
+      "counts": [
+       12,
+       12,
+       0,
+       12,
+       36,
+       24,
+       36,
+       72,
+       96,
+       84,
+       132,
+       72,
+       84,
+       84,
+       48,
+       72,
+       108,
+       84,
+       132,
+       24,
+       84,
+       60,
+       24,
+       48
+      ]
+     }
+    }
+   },
+   {
+    "name": "manufacturing_share",
+    "label": "Manufacturing share of jobs",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 0.152208,
+     "sd": 0.0397072,
+     "min": 0.065,
+     "q1": 0.1225,
+     "median": 0.156,
+     "q3": 0.18225,
+     "max": 0.24,
+     "skew": -0.0137981,
+     "histogram": {
+      "from": 0.065,
+      "to": 0.24,
+      "counts": [
+       36,
+       0,
+       12,
+       60,
+       60,
+       36,
+       72,
+       132,
+       72,
+       84,
+       96,
+       36,
+       96,
+       120,
+       96,
+       60,
+       84,
+       48,
+       72,
+       84,
+       12,
+       48,
+       0,
+       24
+      ]
+     }
+    }
+   },
+   {
+    "name": "population",
+    "label": "Population (thousands)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 330.189,
+     "sd": 172.215,
+     "min": 69.9,
+     "q1": 204.675,
+     "median": 273.15,
+     "q3": 441.0,
+     "max": 869.7,
+     "skew": 0.939501,
+     "histogram": {
+      "from": 69.9,
+      "to": 869.7,
+      "counts": [
+       36,
+       96,
+       96,
+       132,
+       156,
+       192,
+       84,
+       24,
+       84,
+       96,
+       72,
+       60,
+       60,
+       72,
+       60,
+       12,
+       24,
+       36,
+       0,
+       0,
+       12,
+       0,
+       12,
+       24
+      ]
+     }
+    }
+   }
+  ],
+  "preview": [
+   [
+    "R001",
+    "2023 Q1",
+    1,
+    0,
+    0,
+    11.0,
+    16.05,
+    30.13,
+    6.91,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2023 Q2",
+    2,
+    0,
+    0,
+    11.0,
+    15.72,
+    31.01,
+    6.95,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2023 Q3",
+    3,
+    0,
+    0,
+    11.0,
+    16.14,
+    31.63,
+    6.75,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2023 Q4",
+    4,
+    0,
+    0,
+    11.0,
+    16.15,
+    30.3,
+    6.57,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2024 Q1",
+    5,
+    0,
+    0,
+    11.1,
+    16.17,
+    29.21,
+    6.91,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2024 Q2",
+    6,
+    0,
+    0,
+    11.1,
+    16.44,
+    30.58,
+    6.91,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2024 Q3",
+    7,
+    0,
+    1,
+    11.1,
+    16.17,
+    29.74,
+    7.05,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ],
+   [
+    "R001",
+    "2024 Q4",
+    8,
+    0,
+    1,
+    11.1,
+    16.58,
+    28.97,
+    6.74,
+    53.2,
+    0.473,
+    0.205,
+    240.6
+   ]
+  ]
+ },
+ {
+  "slug": "customer-survey",
+  "title": "Customer trust and retention survey",
+  "design": "Cross-sectional survey, 20 Likert items",
+  "question": "Do the 20 items measure four separate attitudes, and which items do not belong?",
+  "summary": "420 customers rate 20 statements from 1 to 5 on trust, quality, satisfaction and loyalty. Two items are worded in reverse and must be recoded first. One item weakens its scale.",
+  "notes": [
+   "trust_4 and loyalty_4 are worded in reverse.",
+   "quality_5 is about packaging, and barely relates to the rest of its scale.",
+   "About 1% of the answers are missing."
+  ],
+  "rowCount": 420,
+  "files": [
+   {
+    "format": "csv",
+    "path": "/datasets/customer-survey.csv",
+    "bytes": 26707,
+    "sha256": "e3bde2d1a00f501b41bb4d52940749e29e8f43fa7c818f7a363be41ebddd51c6"
+   }
+  ],
+  "variables": [
+   {
+    "name": "respondent_id",
+    "label": "Respondent",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "role": "ID",
+    "summary": {
+     "missing": 0,
+     "unique": 420,
+     "counts": [
+      [
+       "C001",
+       1
+      ],
+      [
+       "C002",
+       1
+      ],
+      [
+       "C003",
+       1
+      ],
+      [
+       "C004",
+       1
+      ],
+      [
+       "C005",
+       1
+      ],
+      [
+       "C006",
+       1
+      ],
+      [
+       "C007",
+       1
+      ],
+      [
+       "C008",
+       1
+      ],
+      [
+       "C009",
+       1
+      ],
+      [
+       "C010",
+       1
+      ],
+      [
+       "C011",
+       1
+      ],
+      [
+       "C012",
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "name": "age_group",
+    "label": "Age group",
+    "type": "VARCHAR",
+    "scale": "ORDINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 5,
+     "counts": [
+      [
+       "18-24",
+       81
+      ],
+      [
+       "25-34",
+       115
+      ],
+      [
+       "35-44",
+       92
+      ],
+      [
+       "45-54",
+       70
+      ],
+      [
+       "55+",
+       62
+      ]
+     ]
+    }
+   },
+   {
+    "name": "gender",
+    "label": "Gender",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 3,
+     "counts": [
+      [
+       "Male",
+       205
+      ],
+      [
+       "Female",
+       200
+      ],
+      [
+       "Other",
+       15
+      ]
+     ]
+    }
+   },
+   {
+    "name": "tenure_months",
+    "label": "Customer for (months)",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 22.3619,
+     "sd": 14.093,
+     "min": 1.0,
+     "q1": 11.75,
+     "median": 19.0,
+     "q3": 32.0,
+     "max": 73.0,
+     "skew": 0.823937,
+     "histogram": {
+      "from": 1.0,
+      "to": 73.0,
+      "counts": [
+       9,
+       25,
+       46,
+       45,
+       46,
+       30,
+       33,
+       33,
+       13,
+       26,
+       22,
+       15,
+       23,
+       12,
+       8,
+       14,
+       7,
+       4,
+       3,
+       2,
+       0,
+       2,
+       0,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "name": "trust_1",
+    "label": "I trust this company to keep its promises.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Trust",
+    "summary": {
+     "missing": 0,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       18
+      ],
+      [
+       "2",
+       69
+      ],
+      [
+       "3",
+       110
+      ],
+      [
+       "4",
+       144
+      ],
+      [
+       "5",
+       79
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.46905,
+     "sd": 1.10174
+    }
+   },
+   {
+    "name": "trust_2",
+    "label": "The company is honest about prices and fees.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Trust",
+    "summary": {
+     "missing": 3,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       21
+      ],
+      [
+       "2",
+       101
+      ],
+      [
+       "3",
+       125
+      ],
+      [
+       "4",
+       126
+      ],
+      [
+       "5",
+       44
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.17026,
+     "sd": 1.06846
+    }
+   },
+   {
+    "name": "trust_3",
+    "label": "My personal data is safe with this company.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Trust",
+    "summary": {
+     "missing": 1,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       21
+      ],
+      [
+       "2",
+       72
+      ],
+      [
+       "3",
+       129
+      ],
+      [
+       "4",
+       129
+      ],
+      [
+       "5",
+       68
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.36038,
+     "sd": 1.09652
+    }
+   },
+   {
+    "name": "trust_4",
+    "label": "I often doubt what the company tells me.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Trust",
+    "reverse": true,
+    "summary": {
+     "missing": 4,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       54
+      ],
+      [
+       "2",
+       104
+      ],
+      [
+       "3",
+       156
+      ],
+      [
+       "4",
+       81
+      ],
+      [
+       "5",
+       21
+      ]
+     ],
+     "median": 3.0,
+     "mean": 2.78606,
+     "sd": 1.05962
+    }
+   },
+   {
+    "name": "trust_5",
+    "label": "If something goes wrong, the company will put it right.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Trust",
+    "summary": {
+     "missing": 3,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       20
+      ],
+      [
+       "2",
+       82
+      ],
+      [
+       "3",
+       147
+      ],
+      [
+       "4",
+       110
+      ],
+      [
+       "5",
+       58
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.2494,
+     "sd": 1.072
+    }
+   },
+   {
+    "name": "quality_1",
+    "label": "Orders arrive when promised.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Quality",
+    "summary": {
+     "missing": 8,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       13
+      ],
+      [
+       "2",
+       57
+      ],
+      [
+       "3",
+       121
+      ],
+      [
+       "4",
+       127
+      ],
+      [
+       "5",
+       94
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.56311,
+     "sd": 1.08222
+    }
+   },
+   {
+    "name": "quality_2",
+    "label": "Products match their description.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Quality",
+    "summary": {
+     "missing": 2,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       12
+      ],
+      [
+       "2",
+       54
+      ],
+      [
+       "3",
+       107
+      ],
+      [
+       "4",
+       158
+      ],
+      [
+       "5",
+       87
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.60766,
+     "sd": 1.04303
+    }
+   },
+   {
+    "name": "quality_3",
+    "label": "Support answers my questions well.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Quality",
+    "summary": {
+     "missing": 2,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       23
+      ],
+      [
+       "2",
+       85
+      ],
+      [
+       "3",
+       135
+      ],
+      [
+       "4",
+       113
+      ],
+      [
+       "5",
+       62
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.25359,
+     "sd": 1.10712
+    }
+   },
+   {
+    "name": "quality_4",
+    "label": "The website and app are easy to use.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Quality",
+    "summary": {
+     "missing": 5,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       9
+      ],
+      [
+       "2",
+       53
+      ],
+      [
+       "3",
+       123
+      ],
+      [
+       "4",
+       141
+      ],
+      [
+       "5",
+       89
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.59759,
+     "sd": 1.02834
+    }
+   },
+   {
+    "name": "quality_5",
+    "label": "The packaging looks attractive.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Quality",
+    "summary": {
+     "missing": 5,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       23
+      ],
+      [
+       "2",
+       90
+      ],
+      [
+       "3",
+       110
+      ],
+      [
+       "4",
+       122
+      ],
+      [
+       "5",
+       70
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.30361,
+     "sd": 1.14814
+    }
+   },
+   {
+    "name": "satisfaction_1",
+    "label": "Overall, I am satisfied with this company.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Satisfaction",
+    "summary": {
+     "missing": 2,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       11
+      ],
+      [
+       "2",
+       57
+      ],
+      [
+       "3",
+       109
+      ],
+      [
+       "4",
+       153
+      ],
+      [
+       "5",
+       88
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.59809,
+     "sd": 1.04627
+    }
+   },
+   {
+    "name": "satisfaction_2",
+    "label": "My last purchase met my expectations.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Satisfaction",
+    "summary": {
+     "missing": 9,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       15
+      ],
+      [
+       "2",
+       57
+      ],
+      [
+       "3",
+       95
+      ],
+      [
+       "4",
+       151
+      ],
+      [
+       "5",
+       93
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.60827,
+     "sd": 1.09091
+    }
+   },
+   {
+    "name": "satisfaction_3",
+    "label": "Buying here is worth the money.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Satisfaction",
+    "summary": {
+     "missing": 6,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       31
+      ],
+      [
+       "2",
+       90
+      ],
+      [
+       "3",
+       128
+      ],
+      [
+       "4",
+       120
+      ],
+      [
+       "5",
+       45
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.1401,
+     "sd": 1.10674
+    }
+   },
+   {
+    "name": "satisfaction_4",
+    "label": "I enjoy buying from this company.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Satisfaction",
+    "summary": {
+     "missing": 4,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       24
+      ],
+      [
+       "2",
+       74
+      ],
+      [
+       "3",
+       123
+      ],
+      [
+       "4",
+       129
+      ],
+      [
+       "5",
+       66
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.33413,
+     "sd": 1.11567
+    }
+   },
+   {
+    "name": "satisfaction_5",
+    "label": "This company is close to my idea of a perfect shop.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Satisfaction",
+    "summary": {
+     "missing": 2,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       67
+      ],
+      [
+       "2",
+       131
+      ],
+      [
+       "3",
+       137
+      ],
+      [
+       "4",
+       65
+      ],
+      [
+       "5",
+       18
+      ]
+     ],
+     "median": 3.0,
+     "mean": 2.60766,
+     "sd": 1.06352
+    }
+   },
+   {
+    "name": "loyalty_1",
+    "label": "I will buy here again in the next three months.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Loyalty",
+    "summary": {
+     "missing": 9,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       15
+      ],
+      [
+       "2",
+       53
+      ],
+      [
+       "3",
+       117
+      ],
+      [
+       "4",
+       139
+      ],
+      [
+       "5",
+       87
+      ]
+     ],
+     "median": 4.0,
+     "mean": 3.55961,
+     "sd": 1.07214
+    }
+   },
+   {
+    "name": "loyalty_2",
+    "label": "I recommend this company to friends.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Loyalty",
+    "summary": {
+     "missing": 5,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       21
+      ],
+      [
+       "2",
+       70
+      ],
+      [
+       "3",
+       136
+      ],
+      [
+       "4",
+       130
+      ],
+      [
+       "5",
+       58
+      ]
+     ],
+     "median": 3.0,
+     "mean": 3.32289,
+     "sd": 1.06858
+    }
+   },
+   {
+    "name": "loyalty_3",
+    "label": "I would stay even if a competitor were slightly cheaper.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Loyalty",
+    "summary": {
+     "missing": 4,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       62
+      ],
+      [
+       "2",
+       94
+      ],
+      [
+       "3",
+       141
+      ],
+      [
+       "4",
+       94
+      ],
+      [
+       "5",
+       25
+      ]
+     ],
+     "median": 3.0,
+     "mean": 2.82212,
+     "sd": 1.12243
+    }
+   },
+   {
+    "name": "loyalty_4",
+    "label": "I am thinking about switching to another shop.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Loyalty",
+    "reverse": true,
+    "summary": {
+     "missing": 4,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       77
+      ],
+      [
+       "2",
+       121
+      ],
+      [
+       "3",
+       129
+      ],
+      [
+       "4",
+       74
+      ],
+      [
+       "5",
+       15
+      ]
+     ],
+     "median": 3.0,
+     "mean": 2.58894,
+     "sd": 1.08961
+    }
+   },
+   {
+    "name": "loyalty_5",
+    "label": "This is the first shop I think of.",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "valueLabels": {
+     "1": "Strongly disagree",
+     "2": "Disagree",
+     "3": "Neutral",
+     "4": "Agree",
+     "5": "Strongly agree"
+    },
+    "construct": "Loyalty",
+    "summary": {
+     "missing": 0,
+     "unique": 5,
+     "counts": [
+      [
+       "1",
+       46
+      ],
+      [
+       "2",
+       109
+      ],
+      [
+       "3",
+       136
+      ],
+      [
+       "4",
+       96
+      ],
+      [
+       "5",
+       33
+      ]
+     ],
+     "median": 3.0,
+     "mean": 2.90714,
+     "sd": 1.11121
+    }
+   },
+   {
+    "name": "renewed",
+    "label": "Renewed within 12 months",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "role": "OUTCOME",
+    "valueLabels": {
+     "No": "No",
+     "Yes": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "No",
+       154
+      ],
+      [
+       "Yes",
+       266
+      ]
+     ]
+    }
+   }
+  ],
+  "preview": [
+   [
+    "C001",
+    "45-54",
+    "Male",
+    15,
+    3,
+    3,
+    4,
+    3,
+    3,
+    3,
+    5,
+    3,
+    2,
+    2,
+    3,
+    4,
+    2,
+    4,
+    3,
+    4,
+    3,
+    3,
+    4,
+    3,
+    "No"
+   ],
+   [
+    "C002",
+    "18-24",
+    "Male",
+    48,
+    3,
+    2,
+    3,
+    3,
+    2,
+    4,
+    4,
+    2,
+    3,
+    3,
+    2,
+    3,
+    2,
+    3,
+    1,
+    2,
+    4,
+    1,
+    4,
+    3,
+    "No"
+   ],
+   [
+    "C003",
+    "35-44",
+    "Other",
+    32,
+    5,
+    3,
+    4,
+    2,
+    null,
+    4,
+    3,
+    5,
+    5,
+    4,
+    5,
+    5,
+    3,
+    4,
+    3,
+    2,
+    4,
+    4,
+    1,
+    3,
+    "Yes"
+   ],
+   [
+    "C004",
+    "45-54",
+    "Male",
+    7,
+    4,
+    2,
+    5,
+    2,
+    2,
+    4,
+    3,
+    3,
+    4,
+    4,
+    3,
+    5,
+    4,
+    4,
+    3,
+    4,
+    3,
+    2,
+    3,
+    4,
+    "Yes"
+   ],
+   [
+    "C005",
+    "35-44",
+    "Female",
+    34,
+    4,
+    3,
+    4,
+    4,
+    3,
+    4,
+    2,
+    3,
+    1,
+    4,
+    4,
+    5,
+    4,
+    4,
+    4,
+    4,
+    4,
+    2,
+    2,
+    3,
+    "Yes"
+   ],
+   [
+    "C006",
+    "55+",
+    "Female",
+    38,
+    5,
+    3,
+    3,
+    1,
+    4,
+    3,
+    3,
+    4,
+    3,
+    2,
+    4,
+    4,
+    5,
+    5,
+    3,
+    5,
+    4,
+    2,
+    3,
+    4,
+    "Yes"
+   ],
+   [
+    "C007",
+    "45-54",
+    "Female",
+    8,
+    3,
+    2,
+    2,
+    3,
+    2,
+    5,
+    3,
+    4,
+    3,
+    5,
+    4,
+    5,
+    3,
+    2,
+    3,
+    3,
+    2,
+    2,
+    4,
+    2,
+    "Yes"
+   ],
+   [
+    "C008",
+    "25-34",
+    "Female",
+    31,
+    5,
+    5,
+    5,
+    3,
+    5,
+    5,
+    5,
+    5,
+    5,
+    4,
+    4,
+    3,
+    4,
+    3,
+    3,
+    4,
+    4,
+    4,
+    1,
+    4,
+    "Yes"
+   ]
+  ]
+ },
+ {
+  "slug": "ecommerce-churn",
+  "title": "E-commerce churn and revenue",
+  "design": "Customer snapshot, 50,000 rows",
+  "question": "Which customers are about to leave, and what predicts it?",
+  "summary": "50,000 customers of an online shop, with orders, visits, delivery problems and churn in the next 90 days. Large enough to show what an in-browser database can do, with one of every data problem worth catching.",
+  "notes": [
+   "winback_email_sent is recorded after a customer has left, so it leaks the answer.",
+   "currency has the same value in every row.",
+   "nps_score is missing for 31% of customers.",
+   "revenue_12m is orders times order value, so the three cannot share a model."
+  ],
+  "rowCount": 50000,
+  "files": [
+   {
+    "format": "csv",
+    "path": "/datasets/ecommerce-churn.csv",
+    "bytes": 3583573,
+    "sha256": "c2e196b0961882bf284a9cf7bdf645dfaa0934672eb7c18fb78b0d8f79e9ce60"
+   },
+   {
+    "format": "parquet",
+    "path": "/datasets/ecommerce-churn.parquet",
+    "bytes": 813745,
+    "sha256": "feefd88805d65f451c64dee2a3522ea053133183775db237c93121a2d279b625"
+   }
+  ],
+  "variables": [
+   {
+    "name": "customer_id",
+    "label": "Customer",
+    "type": "INTEGER",
+    "scale": "NOMINAL",
+    "role": "ID",
+    "summary": {
+     "missing": 0,
+     "unique": 50000,
+     "counts": [
+      [
+       "100001",
+       1
+      ],
+      [
+       "100002",
+       1
+      ],
+      [
+       "100003",
+       1
+      ],
+      [
+       "100004",
+       1
+      ],
+      [
+       "100005",
+       1
+      ],
+      [
+       "100006",
+       1
+      ],
+      [
+       "100007",
+       1
+      ],
+      [
+       "100008",
+       1
+      ],
+      [
+       "100009",
+       1
+      ],
+      [
+       "100010",
+       1
+      ],
+      [
+       "100011",
+       1
+      ],
+      [
+       "100012",
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "name": "country",
+    "label": "Country",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 6,
+     "counts": [
+      [
+       "US",
+       18808
+      ],
+      [
+       "GB",
+       8547
+      ],
+      [
+       "DE",
+       7537
+      ],
+      [
+       "ID",
+       5607
+      ],
+      [
+       "AU",
+       4980
+      ],
+      [
+       "SG",
+       4521
+      ]
+     ]
+    }
+   },
+   {
+    "name": "channel",
+    "label": "Acquisition channel",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 5,
+     "counts": [
+      [
+       "Organic search",
+       15692
+      ],
+      [
+       "Paid search",
+       13017
+      ],
+      [
+       "Social",
+       10343
+      ],
+      [
+       "Referral",
+       6458
+      ],
+      [
+       "Email",
+       4490
+      ]
+     ]
+    }
+   },
+   {
+    "name": "device",
+    "label": "Main device",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 3,
+     "counts": [
+      [
+       "Mobile",
+       30579
+      ],
+      [
+       "Desktop",
+       16542
+      ],
+      [
+       "Tablet",
+       2879
+      ]
+     ]
+    }
+   },
+   {
+    "name": "currency",
+    "label": "Currency",
+    "type": "VARCHAR",
+    "scale": "NOMINAL",
+    "summary": {
+     "missing": 0,
+     "unique": 1,
+     "counts": [
+      [
+       "USD",
+       50000
+      ]
+     ]
+    }
+   },
+   {
+    "name": "tenure_days",
+    "label": "Customer for (days)",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 495.222,
+     "sd": 381.07,
+     "min": 14.0,
+     "q1": 216.0,
+     "median": 402.0,
+     "q3": 676.0,
+     "max": 2920.0,
+     "skew": 1.52265,
+     "histogram": {
+      "from": 14.0,
+      "to": 2920.0,
+      "counts": [
+       6703,
+       8737,
+       8068,
+       6822,
+       5211,
+       4001,
+       2962,
+       2195,
+       1589,
+       1115,
+       771,
+       550,
+       401,
+       253,
+       178,
+       141,
+       103,
+       61,
+       38,
+       33,
+       22,
+       15,
+       12,
+       19
+      ]
+     }
+    }
+   },
+   {
+    "name": "orders_12m",
+    "label": "Orders in 12 months",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 4.44822,
+     "sd": 2.42895,
+     "min": 1.0,
+     "q1": 3.0,
+     "median": 4.0,
+     "q3": 6.0,
+     "max": 25.0,
+     "skew": 1.15904,
+     "histogram": {
+      "from": 1.0,
+      "to": 25.0,
+      "counts": [
+       3337,
+       7351,
+       9460,
+       8944,
+       7142,
+       5038,
+       3353,
+       2162,
+       1344,
+       751,
+       440,
+       295,
+       166,
+       84,
+       58,
+       24,
+       20,
+       14,
+       5,
+       7,
+       3,
+       1,
+       0,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "avg_order_value",
+    "label": "Average order value (USD)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 53.5064,
+     "sd": 27.1907,
+     "min": 6.44,
+     "q1": 34.49,
+     "median": 47.56,
+     "q3": 65.99,
+     "max": 304.33,
+     "skew": 1.58912,
+     "histogram": {
+      "from": 6.44,
+      "to": 304.33,
+      "counts": [
+       1344,
+       8094,
+       12074,
+       10054,
+       7160,
+       4511,
+       2682,
+       1633,
+       971,
+       580,
+       338,
+       210,
+       135,
+       73,
+       45,
+       39,
+       20,
+       21,
+       4,
+       7,
+       0,
+       3,
+       1,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "revenue_12m",
+    "label": "Revenue in 12 months (USD)",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 237.712,
+     "sd": 189.077,
+     "min": 8.51,
+     "q1": 112.0,
+     "median": 187.82,
+     "q3": 303.99,
+     "max": 2697.05,
+     "skew": 2.42092,
+     "histogram": {
+      "from": 8.51,
+      "to": 2697.05,
+      "counts": [
+       14009,
+       16829,
+       9300,
+       4618,
+       2344,
+       1288,
+       673,
+       376,
+       204,
+       137,
+       81,
+       44,
+       29,
+       20,
+       18,
+       11,
+       3,
+       8,
+       1,
+       1,
+       1,
+       4,
+       0,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "discount_share",
+    "label": "Share of orders discounted",
+    "type": "DOUBLE",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 0.259228,
+     "sd": 0.151819,
+     "min": 0.0,
+     "q1": 0.141,
+     "median": 0.237,
+     "q3": 0.355,
+     "max": 0.926,
+     "skew": 0.677389,
+     "histogram": {
+      "from": 0.0,
+      "to": 0.926,
+      "counts": [
+       1485,
+       3424,
+       4410,
+       4956,
+       5049,
+       4959,
+       4624,
+       4208,
+       3723,
+       3065,
+       2614,
+       2092,
+       1596,
+       1249,
+       859,
+       653,
+       408,
+       262,
+       182,
+       105,
+       45,
+       18,
+       12,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "name": "sessions_30d",
+    "label": "Visits in 30 days",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 4.68318,
+     "sd": 3.16255,
+     "min": 0.0,
+     "q1": 2.0,
+     "median": 4.0,
+     "q3": 6.0,
+     "max": 32.0,
+     "skew": 1.28383,
+     "histogram": {
+      "from": 0.0,
+      "to": 32.0,
+      "counts": [
+       6302,
+       6767,
+       7551,
+       13030,
+       4664,
+       3566,
+       4319,
+       1186,
+       857,
+       965,
+       245,
+       168,
+       199,
+       62,
+       41,
+       36,
+       7,
+       10,
+       14,
+       3,
+       2,
+       2,
+       2,
+       2
+      ]
+     }
+    }
+   },
+   {
+    "name": "days_since_order",
+    "label": "Days since last order",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 45.8156,
+     "sd": 51.064,
+     "min": 0.0,
+     "q1": 12.0,
+     "median": 29.0,
+     "q3": 61.0,
+     "max": 365.0,
+     "skew": 2.39305,
+     "histogram": {
+      "from": 0.0,
+      "to": 365.0,
+      "counts": [
+       15695,
+       10061,
+       6920,
+       4626,
+       3540,
+       2298,
+       1735,
+       1274,
+       895,
+       714,
+       490,
+       369,
+       284,
+       251,
+       150,
+       133,
+       108,
+       108,
+       69,
+       54,
+       51,
+       35,
+       20,
+       120
+      ]
+     }
+    }
+   },
+   {
+    "name": "late_deliveries",
+    "label": "Late deliveries in 12 months",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 0.44374,
+     "sd": 0.688654,
+     "min": 0.0,
+     "q1": 0.0,
+     "median": 0.0,
+     "q3": 1.0,
+     "max": 6.0,
+     "skew": 1.70234,
+     "histogram": {
+      "from": 0.0,
+      "to": 6.0,
+      "counts": [
+       32475,
+       0,
+       0,
+       0,
+       13706,
+       0,
+       0,
+       0,
+       3124,
+       0,
+       0,
+       0,
+       575,
+       0,
+       0,
+       0,
+       96,
+       0,
+       0,
+       0,
+       20,
+       0,
+       0,
+       4
+      ]
+     }
+    }
+   },
+   {
+    "name": "tickets_90d",
+    "label": "Support tickets in 90 days",
+    "type": "INTEGER",
+    "scale": "CONTINUOUS",
+    "summary": {
+     "missing": 0,
+     "mean": 0.59108,
+     "sd": 0.771749,
+     "min": 0.0,
+     "q1": 0.0,
+     "median": 0.0,
+     "q3": 1.0,
+     "max": 7.0,
+     "skew": 1.332,
+     "histogram": {
+      "from": 0.0,
+      "to": 7.0,
+      "counts": [
+       27717,
+       0,
+       0,
+       16351,
+       0,
+       0,
+       4798,
+       0,
+       0,
+       0,
+       956,
+       0,
+       0,
+       155,
+       0,
+       0,
+       0,
+       20,
+       0,
+       0,
+       2,
+       0,
+       0,
+       1
+      ]
+     }
+    }
+   },
+   {
+    "name": "nps_score",
+    "label": "Likely to recommend (0 to 10)",
+    "type": "INTEGER",
+    "scale": "ORDINAL",
+    "summary": {
+     "missing": 15498,
+     "unique": 11,
+     "counts": [
+      [
+       "0",
+       74
+      ],
+      [
+       "1",
+       207
+      ],
+      [
+       "10",
+       3691
+      ],
+      [
+       "2",
+       655
+      ],
+      [
+       "3",
+       1391
+      ],
+      [
+       "4",
+       2784
+      ],
+      [
+       "5",
+       4327
+      ],
+      [
+       "6",
+       5866
+      ],
+      [
+       "7",
+       6226
+      ],
+      [
+       "8",
+       5472
+      ],
+      [
+       "9",
+       3809
+      ]
+     ],
+     "median": 7.0,
+     "mean": 6.73022,
+     "sd": 2.08063
+    }
+   },
+   {
+    "name": "winback_email_sent",
+    "label": "Win-back email sent",
+    "type": "INTEGER",
+    "scale": "NOMINAL",
+    "valueLabels": {
+     "0": "No",
+     "1": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "0",
+       39192
+      ],
+      [
+       "1",
+       10808
+      ]
+     ]
+    }
+   },
+   {
+    "name": "churned",
+    "label": "Churned within 90 days",
+    "type": "INTEGER",
+    "scale": "NOMINAL",
+    "role": "OUTCOME",
+    "valueLabels": {
+     "0": "No",
+     "1": "Yes"
+    },
+    "summary": {
+     "missing": 0,
+     "unique": 2,
+     "counts": [
+      [
+       "0",
+       39253
+      ],
+      [
+       "1",
+       10747
+      ]
+     ]
+    }
+   }
+  ],
+  "preview": [
+   [
+    100001,
+    "GB",
+    "Organic search",
+    "Mobile",
+    "USD",
+    374,
+    1,
+    35.09,
+    35.09,
+    0.169,
+    6,
+    112,
+    0,
+    1,
+    null,
+    0,
+    0
+   ],
+   [
+    100002,
+    "SG",
+    "Organic search",
+    "Mobile",
+    "USD",
+    214,
+    8,
+    71.87,
+    574.98,
+    0.537,
+    4,
+    9,
+    1,
+    0,
+    10,
+    0,
+    0
+   ],
+   [
+    100003,
+    "US",
+    "Paid search",
+    "Mobile",
+    "USD",
+    508,
+    3,
+    57.51,
+    172.52,
+    0.054,
+    10,
+    3,
+    0,
+    0,
+    8,
+    0,
+    0
+   ],
+   [
+    100004,
+    "US",
+    "Email",
+    "Tablet",
+    "USD",
+    85,
+    6,
+    17.22,
+    103.34,
+    0.173,
+    3,
+    130,
+    1,
+    1,
+    2,
+    0,
+    0
+   ],
+   [
+    100005,
+    "GB",
+    "Email",
+    "Mobile",
+    "USD",
+    415,
+    8,
+    21.59,
+    172.69,
+    0.306,
+    11,
+    10,
+    1,
+    0,
+    6,
+    1,
+    1
+   ],
+   [
+    100006,
+    "GB",
+    "Referral",
+    "Mobile",
+    "USD",
+    1522,
+    7,
+    20.89,
+    146.22,
+    0.146,
+    3,
+    78,
+    0,
+    1,
+    8,
+    0,
+    0
+   ],
+   [
+    100007,
+    "US",
+    "Paid search",
+    "Mobile",
+    "USD",
+    372,
+    3,
+    31.54,
+    94.61,
+    0.331,
+    2,
+    94,
+    0,
+    0,
+    null,
+    0,
+    0
+   ],
+   [
+    100008,
+    "AU",
+    "Organic search",
+    "Desktop",
+    "USD",
+    348,
+    2,
+    50.53,
+    101.06,
+    0.393,
+    7,
+    36,
+    0,
+    0,
+    8,
+    0,
+    0
+   ]
+  ]
+ }
+]
