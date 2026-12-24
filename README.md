@@ -93,6 +93,8 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 **A saved figure holds no person.** On the screen, the raincloud and the diagnostic plots show single cases. Before a result is saved, shared or sent to the AI, they are taken out, and what stays are densities, quantiles and medians. The server refuses a result that still has them.
 
+**A bug that only the browser had.** With large groups, Python gave wrong results in the page and right ones on a laptop. Counts are 32 bits wide in WebAssembly, and multiplying two of them overflowed. CI caught it, because it runs the same build of Python as the browser. The engine now counts in 64 bits, and a test with a million rows keeps it that way.
+
 **The guard looks at the size of the sample, not only at a p-value.** With thousands of cases, Shapiro–Wilk rejects data that is perfectly fine for a t test, and with ten it lets nearly everything pass. StatFlow calls a sample too skewed when it has fewer than 25 times the squared skewness in cases (Cochran's rule), or fewer than 30. So 113 patients with a skewness of 4.1 need another test, and 81 customers with 0.7 do not.
 
 **It asks before it switches.** The test you chose is shown, with the reason why it is not safe and one button to the better one. All candidates stand side by side in a table, and when the means and the ranks tell different stories, the page says that too.
