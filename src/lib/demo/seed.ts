@@ -29,7 +29,9 @@ export async function seedDemo({ userId, olderThanMinutes, now = new Date() }: {
   return asServer(async (tx) => {
     const [profile] = await tx.select().from(profiles).where(eq(profiles.id, userId)).for("update");
     if (!profile) throw new Error("The demo profile does not exist yet");
-    if (olderThanMinutes && profile.demoSeededAt && now.getTime() - profile.demoSeededAt.getTime() < olderThanMinutes * MINUTE) return false;
+    const fresh = olderThanMinutes && profile.demoSeededAt && now.getTime() - profile.demoSeededAt.getTime() < olderThanMinutes * MINUTE;
+    // A lab without its public report was built by an older version of the app.
+    if (fresh && (await tx.select({ id: sharedReports.id }).from(sharedReports).where(eq(sharedReports.shareToken, SAMPLE_REPORT))).length) return false;
 
     // The prepared workspaces start over. What a visitor made goes after a day.
     await tx.delete(workspaces).where(and(eq(workspaces.ownerId, userId), or(isNull(workspaces.sessionKey), lt(workspaces.createdAt, new Date(now.getTime() - DAY)))));

@@ -153,6 +153,10 @@ describe("saving and sharing", () => {
     await seedDemo({ userId: demo });
     await seedDemo({ userId: demo });
     expect((await loadReport(SAMPLE_REPORT))!.runs).toHaveLength(1);
+    expect(await seedDemo({ userId: demo, olderThanMinutes: 60 })).toBe(false);
+    await admin`delete from statflow.shared_reports where share_token = ${SAMPLE_REPORT}`;
+    expect(await seedDemo({ userId: demo, olderThanMinutes: 60 })).toBe(true);
+    expect(await loadReport(SAMPLE_REPORT)).not.toBeNull();
     const sample = stableId(`demo-workspace:${demo}:clinical-trial`);
     expect(await code(createLink({ id: demo, session: "v" }, sample, 7))).toBe("NO_WORKSPACE");
     expect(await code(save({ id: demo, session: "v" }, sample))).toBe("NO_WORKSPACE");
