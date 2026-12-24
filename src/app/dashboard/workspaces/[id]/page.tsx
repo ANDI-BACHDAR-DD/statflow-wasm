@@ -42,7 +42,7 @@ export default async function WorkspacePage({ params }: PageProps<"/dashboard/wo
   const now = new Date();
   const links = w.isSample ? [] : (await listLinks(user, id)).map((l) => {
     const over = l.expiresAt !== null && l.expiresAt <= now;
-    return { id: l.id, url: appUrl(`/report/${l.token}`), works: l.active && !over, status: over ? `Stopped working on ${day.format(l.expiresAt!)}` : l.expiresAt ? `Works until ${day.format(l.expiresAt)}` : "Works until you delete it" };
+    return { id: l.id, url: appUrl(`/report/${l.token}`), works: l.active && !over, status: user.isDemo ? "Works for up to a day, like everything you make in the demo" : over ? `Stopped working on ${day.format(l.expiresAt!)}` : l.expiresAt ? `Works until ${day.format(l.expiresAt)}` : "Works until you delete it" };
   });
   return (
     <>

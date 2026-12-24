@@ -11,7 +11,7 @@ import { Publication, type Ai } from "./publication";
 const ApaTable = ({ table }: { table: ResultTable }) => (
   <div>
     <p className="mb-2 font-semibold"><Markup>{table.title}</Markup></p>
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={table.title}>
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={table.title.replaceAll("*", "")}>
       <table className="stat w-full border-y-2 border-ink">
         <thead><tr className="border-b border-ink">{table.columns.map((c, i) => <th key={i} scope="col" className={cn("px-3 py-1.5 font-medium whitespace-nowrap", i ? "text-right" : "pl-0 text-left")}><Markup>{c}</Markup></th>)}</tr></thead>
         <tbody>{table.rows.map((row, k) => <tr key={k}>{row.map((cell, i) => (i ? <td key={i} className="px-3 py-1 text-right whitespace-nowrap"><Markup>{cell}</Markup></td> : <th key={i} scope="row" className="min-w-36 py-1 pr-3 text-left font-normal"><Markup>{cell}</Markup></th>))}</tr>)}</tbody>
