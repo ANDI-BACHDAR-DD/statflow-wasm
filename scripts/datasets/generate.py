@@ -171,7 +171,7 @@ def describe(series: pd.Series, scale: str, labels: dict | None) -> dict:
                 "skew": v.skew(), "histogram": {"from": edges[0], "to": edges[-1], "counts": counts.tolist()}}
     else:
         counts = known.astype(str).value_counts()
-        order = list(labels) if labels else sorted(counts.index) if scale == O else list(counts.index)
+        order = list(labels) if labels else sorted(counts.index, key=lambda k: float(k) if pd.api.types.is_numeric_dtype(known) else k) if scale == O else list(counts.index)
         out |= {"unique": int(known.nunique()), "counts": [[k, int(counts.get(k, 0))] for k in order][:12]}
         if scale == O and pd.api.types.is_numeric_dtype(known):
             out |= {"median": float(known.astype(float).median()), "mean": known.astype(float).mean(), "sd": known.astype(float).std(ddof=1)}

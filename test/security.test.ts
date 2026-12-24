@@ -5,7 +5,8 @@ import { asServer, asUser } from "@/lib/db/client";
 import { analysisRuns, profiles, sharedReports, workspaces } from "@/lib/db/schema";
 import { DATASETS } from "@/lib/datasets";
 import { seedDemo, stableId } from "@/lib/demo/seed";
-import { createFromDataset, deleteWorkspace, listWorkspaces, loadWorkspace } from "@/lib/workspaces";
+import { newWorkspace, workspaceContent } from "@/lib/workspace-input";
+import { createFromDataset, createWorkspace, deleteWorkspace, listWorkspaces, loadWorkspace, renameWorkspace, saveContent } from "@/lib/workspaces";
 import { admin, DENIED, failsWith, signUp } from "./support/fixtures";
 
 let demo: string, owner: string, stranger: string, own: string;
@@ -155,4 +156,43 @@ test("every table has row-level security on", async () => {
   const open = await admin`select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('statflow', 'statflow_private') and c.relkind = 'r' and not c.relrowsecurity`;
   expect(open).toHaveLength(0);
   expect(await asServer(async (tx) => (await tx.select({ n: workspaces.id }).from(workspaces).where(eq(workspaces.ownerId, demo))).length)).toBeGreaterThan(3);
+});
+
+describe("what the studio saves", () => {
+  const [trial] = DATASETS;
+  const content = { rowCount: 240, variables: trial!.variables, recipe: [{ id: "a", type: "DROP_MISSING" as const, enabled: true, columns: ["crp_week12"] }] };
+
+  test("goes to the owner's workspace and to nobody else's", async () => {
+    const id = await createWorkspace(owner, { ...content, title: "My file", description: null, datasetName: "mine.csv", datasetSlug: null });
+    expect(await saveContent(owner, id, { ...content, recipe: [] })).toBe(true);
+    expect(await renameWorkspace(owner, id, "Renamed")).toBe(true);
+    expect(await saveContent(stranger, id, content)).toBe(false);
+    expect(await renameWorkspace(stranger, id, "Taken")).toBe(false);
+    expect(await loadWorkspace(owner, id)).toMatchObject({ title: "Renamed", datasetSlug: null, cleaningRecipe: [] });
+    expect(await deleteWorkspace(owner, id)).toBe(true);
+  });
+
+  test("never changes a sample, but a visitor can keep a copy of it", async () => {
+    const actor = visit("copying");
+    const sample = (await listWorkspaces(actor)).find((w) => w.isSample)!;
+    expect(await saveContent(actor, sample.id, content)).toBe(false);
+    const copy = await createWorkspace(actor, { ...content, title: "Copy", description: null, datasetName: "x.csv", datasetSlug: trial!.slug });
+    expect(await saveContent(actor, copy, content)).toBe(true);
+    expect(await saveContent(visit("someone else"), copy, content)).toBe(false);
+  });
+
+  test("every built-in codebook is accepted, and rows of data are refused", () => {
+    for (const d of DATASETS) expect(workspaceContent.safeParse({ rowCount: d.rowCount, variables: d.variables, recipe: [] }).success, d.slug).toBe(true);
+    const [first, ...rest] = trial!.variables;
+    const refused = [
+      { ...content, rows: trial!.preview },
+      { ...content, variables: [{ ...first, values: ["P001", "P002"] }, ...rest] },
+      { ...content, variables: [{ ...first, summary: { missing: 0, counts: Array.from({ length: 240 }, (_, i) => [`P${i}`, 1]) } }] },
+      { ...content, variables: [first, first] },
+      { ...content, recipe: [{ id: "x", type: "RUN_SQL", enabled: true, sql: "drop table raw" }] },
+      { ...content, rowCount: Number.NaN },
+    ];
+    for (const [i, input] of refused.entries()) expect(workspaceContent.safeParse(input).success, String(i)).toBe(false);
+    expect(newWorkspace.safeParse({ ...content, title: "x".repeat(121), description: null, datasetName: "a.csv", datasetSlug: null }).success).toBe(false);
+  });
 });

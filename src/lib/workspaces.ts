@@ -4,6 +4,7 @@ import { analysisRuns, workspaces } from "./db/schema";
 import { DATASETS, findDataset } from "./datasets";
 import { AppError } from "./errors";
 import type { RecipeStep } from "./recipe";
+import type { NewWorkspace, WorkspaceContent } from "./workspace-input";
 
 /** The caller's workspaces. Built-in ones keep the order of the catalog, and the caller's own come first, newest on top. */
 export async function listWorkspaces(actor: Actor) {
@@ -36,18 +37,35 @@ const OWN_LIMIT = 50;
 export async function createFromDataset(actor: Actor, slug: string): Promise<string> {
   const dataset = findDataset(slug);
   if (!dataset) throw new AppError(404, "NO_DATASET", "This dataset does not exist.");
+  return createWorkspace(actor, {
+    title: dataset.title, description: dataset.question, datasetName: `${dataset.slug}.csv`, datasetSlug: dataset.slug, rowCount: dataset.rowCount, variables: dataset.variables, recipe: STARTING_RECIPES[slug] ?? [],
+  });
+}
+
+/** Saves a workspace: the codebook and the steps. The rows of the dataset are not part of it and stay with the caller. */
+export async function createWorkspace(actor: Actor, w: NewWorkspace): Promise<string> {
+  if (w.datasetSlug && !findDataset(w.datasetSlug)) throw new AppError(404, "NO_DATASET", "This dataset does not exist.");
   return asUser(actor, async (tx) => {
     const [own] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from statflow.workspaces where not is_sample`);
     if (own!.n >= OWN_LIMIT) throw new AppError(409, "TOO_MANY", `You can keep up to ${OWN_LIMIT} workspaces. Delete one first.`);
     // Named columns: Drizzle would list is_sample too, which a member has no right to set.
     const [row] = await tx.execute<{ id: string }>(sql`
       insert into statflow.workspaces (owner_id, session_key, title, description, dataset_name, dataset_slug, row_count, variable_schema, cleaning_recipe)
-      values (${idOf(actor)}, ${sessionOf(actor)}, ${dataset.title}, ${dataset.question}, ${`${dataset.slug}.csv`}, ${dataset.slug}, ${dataset.rowCount},
-              ${JSON.stringify(dataset.variables)}::text::jsonb, ${JSON.stringify(STARTING_RECIPES[slug] ?? [])}::text::jsonb)
+      values (${idOf(actor)}, ${sessionOf(actor)}, ${w.title}, ${w.description}, ${w.datasetName}, ${w.datasetSlug}, ${w.rowCount},
+              ${JSON.stringify(w.variables)}::text::jsonb, ${JSON.stringify(w.recipe)}::text::jsonb)
       returning id`);
     return row!.id;
   });
 }
+
+/** Saves the codebook and the steps. False when the workspace is gone, a sample, or someone else's: the database decides. */
+export const saveContent = (actor: Actor, id: string, c: WorkspaceContent) =>
+  asUser(actor, async (tx) => (await tx.execute(sql`
+    update statflow.workspaces set row_count = ${c.rowCount}, variable_schema = ${JSON.stringify(c.variables)}::text::jsonb, cleaning_recipe = ${JSON.stringify(c.recipe)}::text::jsonb
+    where id = ${id} returning id`)).length > 0);
+
+export const renameWorkspace = (actor: Actor, id: string, title: string) =>
+  asUser(actor, async (tx) => (await tx.execute(sql`update statflow.workspaces set title = ${title} where id = ${id} returning id`)).length > 0);
 
 /** Whether there was something to delete. Sample workspaces and other people's are left alone by the database. */
 export const deleteWorkspace = (actor: Actor, id: string) =>

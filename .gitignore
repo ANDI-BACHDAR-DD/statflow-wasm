@@ -11,3 +11,4 @@ next-env.d.ts
 .DS_Store
 AGENTS.md
 __pycache__
+/public/duckdb

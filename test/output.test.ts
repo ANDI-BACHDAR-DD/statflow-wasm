@@ -69,6 +69,11 @@ test("every response asks for cross-origin isolation", async () => {
   expect(rule!.headers).toEqual(expect.arrayContaining([{ key: "Cross-Origin-Opener-Policy", value: "same-origin" }, { key: "Cross-Origin-Embedder-Policy", value: "credentialless" }]));
 });
 
+test("a page can only send requests to StatFlow itself", async () => {
+  const [rule] = await config.headers!();
+  expect(rule!.headers.find((h) => h.key === "Content-Security-Policy")!.value).toContain("connect-src 'self';");
+});
+
 test("after login, only paths of the app are followed", () => {
   const id = "0f9b0c1e-5b7d-4e8a-9c21-7d4e5f6a8b90";
   expect(safeNext(`/dashboard/workspaces/${id}`)).toBe(`/dashboard/workspaces/${id}`);

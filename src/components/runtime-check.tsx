@@ -22,12 +22,12 @@ export function RuntimeCheck() {
   ] as const;
   return (
     <section aria-labelledby="runtime" className="rounded border p-5">
-      <h2 id="runtime" className="font-bold">Is this browser ready for the engine?</h2>
+      <h2 id="runtime" className="font-bold">Is this browser ready?</h2>
       <ul className="mt-3 divide-y border-y">
         {rows.map(([label, ok]) => <li key={label} className="flex items-center justify-between gap-3 py-2">{label}{ok === undefined ? <span className="text-sm text-muted">Checking</span> : <CheckMark status={ok ? "MET" : "WARNING"} />}</li>)}
         <li className="flex items-center justify-between gap-3 py-2">Processor threads<span className="num font-semibold">{runtime?.cores ?? "–"}</span></li>
       </ul>
-      <p className="mt-3 text-sm text-muted">{runtime && !runtime.isolated ? "This browser will run the engine on one thread. That is slower, and gives the same results." : "The engine arrives in phase 2. It will load your files here, without sending them anywhere."}</p>
+      <p className="mt-3 text-sm text-muted">{runtime && !runtime.isolated ? "The database works in this browser too." : "The database runs here, in your browser. Your files are read on this computer and sent nowhere."}</p>
     </section>
   );
 }

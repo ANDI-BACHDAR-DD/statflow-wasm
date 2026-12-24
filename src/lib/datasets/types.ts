@@ -22,6 +22,10 @@ export type Variable = {
   construct?: string;
   /** Worded so that agreeing means less of the attitude. */
   reverse?: boolean;
+  /** Values that stand for "no answer", such as 999. Applied before the first cleaning step. */
+  missingCodes?: (string | number)[];
+  /** Left out of the health check and, later, of the choice of variables for a test. */
+  excluded?: boolean;
   summary: Summary;
 };
 

@@ -13,7 +13,7 @@ import { formatCount } from "@/lib/utils";
 
 const PHASES = [
   ["Datasets, saved results and accounts", "Four datasets with a codebook, five finished analyses with tables, narratives and code, and a private workspace for every account.", true],
-  ["Your own data, in the browser", "CSV, Excel and Parquet files in DuckDB-Wasm, a data and variable view as in SPSS, and cleaning steps you can switch on and off.", false],
+  ["Your own data, in the browser", "CSV, Excel, Parquet and JSON files in DuckDB-Wasm, a data and variable view as in SPSS, cleaning steps you can switch off again, and a check for leaks and other problems.", true],
   ["The statistics engine", "Python in WebAssembly, automatic assumption checks, regression, causal inference, reliability and sample size.", false],
   ["Publishing", "Raincloud and diagnostic plots at 300 DPI, APA and LaTeX output, an AI reviewer that never sees your rows, and read-only links for your advisor.", false],
 ] as const;
@@ -31,7 +31,7 @@ export default function HomePage() {
         <section className="mx-auto max-w-6xl px-5 pt-8 pb-16 sm:px-8 lg:pt-12">
           <h1 className="max-w-4xl text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-6xl">The t-test found nothing. It was the wrong test.</h1>
           <div className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
-            <p className="max-w-2xl text-lg leading-relaxed text-muted">StatFlow checks the assumptions of a test before it shows you a <i className="stat">p</i>-value, and points to the test that fits your data. It is being built to run entirely in your browser, so your data never leaves your computer.</p>
+            <p className="max-w-2xl text-lg leading-relaxed text-muted">StatFlow checks the assumptions of a test before it shows you a <i className="stat">p</i>-value, and points to the test that fits your data. Your files are opened in your browser and never leave your computer.</p>
             <div className="flex flex-wrap gap-3">
               <DemoButton size="lg" />
               <Button asChild variant="outline" size="lg"><Link href="/signup">Create an account</Link></Button>

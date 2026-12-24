@@ -117,3 +117,11 @@ StatFlow Wasm is a zero-upload, browser-native statistical analysis and economet
 - Figures get sums and curves (`Figure` in `src/lib/stats/types.ts`), never rows.
 - Colours of data are Okabe–Ito (`group-a`, `group-b`). STIX Two is for results only.
 - COOP and COEP are on every response in `next.config.ts`. An embed, a popup login or an image from another site has to work with them.
+- Engine (phase 2): `src/lib/engine`. `load`, `profile`, `compile`, `health` and `run` know only the `Sql` interface, so they run in the browser and in the tests. `client.ts` is the only file that touches the browser's DuckDB, `store.ts` the only one that holds state.
+- Tables in DuckDB: `raw` (the file, never changed, `_row` is its order), views `coded` and `step_N`, and `cleaned` (`_at` is the position in the grid). The engine of phase 3 reads `cleaned`.
+- A step refers to columns by name and must not read the view before it twice: use window functions. Every column name goes through `ident()`, every value through `literal()` or `text()`.
+- `greatest()` and `least()` in DuckDB skip NULL. Guard them, or a missing value becomes the limit.
+- What a workspace saves passes `withoutRareCategories()` in the browser and the strict schema in `src/lib/workspace-input.ts` on the server. A new field of `Variable` has to be added there, or saving fails.
+- DuckDB extensions are off (`autoload_known_extensions`), so nothing is fetched from another server: Parquet, JSON and Excel are read in `decode.ts`. The policy `connect-src 'self'` in `next.config.ts` enforces it. Phase 3 has to serve Pyodide from this site too, or widen that rule for one address.
+- Use the `eh` build of DuckDB. The threaded `coi` build crashed while reading a million rows.
+- Copies of opened files are in IndexedDB by workspace id (`files.ts`), removed with the workspace and at sign-out.
