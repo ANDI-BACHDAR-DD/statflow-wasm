@@ -1,4 +1,5 @@
 import { mean, quantile, sorted, variance, type Numbers } from "@/lib/stats/math/describe";
+import { normPpf } from "@/lib/stats/math/distributions";
 import { runTest } from "@/lib/stats/tests";
 import { rocPoints } from "@/lib/stats/tests/models";
 import { bestStart, clusterScan, zScores } from "@/lib/stats/tests/multivariate";
@@ -6,9 +7,11 @@ import { DESIGNS, power } from "@/lib/stats/tests/power";
 import { option, series, type Input, type Values } from "@/lib/stats/tests/types";
 import type { Box } from "@/lib/stats/types";
 
-export type Cloud = { from: number; to: number; trimmed: boolean; groups: { n: number; density: number[]; box: Box }[] };
-/** Curves for the figures. They are sums over the rows, and no row can be read back from them. */
-export type Extras = { cloud?: Cloud; roc?: [number, number][]; scan?: { k: number; silhouette: number }[]; curve?: [number, number][] };
+export type Cloud = { from: number; to: number; trimmed: boolean; groups: { n: number; density: number[]; box: Box; points: number[] }[] };
+export type Normal = { quantiles: [number, number][]; points: [number, number][] };
+export type Spread = { bins: { x: number; low: number; mid: number; high: number }[]; points: [number, number][] };
+/** Curves for the figures. What is called "points" are single cases, for this tab alone: see Figure in stats/types.ts. */
+export type Extras = { cloud?: Cloud; roc?: [number, number][]; scan?: { k: number; silhouette: number }[]; curve?: [number, number][]; /** Against a normal distribution: each group, the differences, or the residuals. */ normal?: Normal[]; spread?: Spread };
 export type Computed = { values: Values; extras: Extras; /** What Python has to be given to repeat the test. */ options: Input["options"] };
 
 const POINTS = 96;
@@ -38,8 +41,43 @@ export function cloudOf(groups: Numbers[]): Cloud {
       const [q1, median, q3] = [0.25, 0.5, 0.75].map((p) => quantile(g, p)) as [number, number, number];
       const reach = 1.5 * (q3 - q1);
       const inside = g.filter((v) => v >= q1 - reach && v <= q3 + reach);
-      return { n, density, box: { low: Math.max(from, inside[0]!), q1, median, q3, high: Math.min(to, inside.at(-1)!), mean: mean(g) } };
+      return { n, density, box: { low: Math.max(from, inside[0]!), q1, median, q3, high: Math.min(to, inside.at(-1)!), mean: mean(g) }, points: evenly(g, SHOWN).filter((v) => v >= from && v <= to) };
     }),
+  };
+}
+
+/** At most this many cases are drawn one by one. More would only make a solid band. */
+const SHOWN = 300;
+const evenly = (ordered: Numbers, most: number): number[] => (ordered.length <= most ? Array.from(ordered) : Array.from({ length: most }, (_, i) => ordered[Math.floor(((i + 0.5) * ordered.length) / most)]!));
+
+/** How far the ordered values are from where a normal distribution would put them. */
+export function normalPlot(values: Numbers): Normal {
+  const [m, s] = [mean(values), Math.sqrt(variance(values))];
+  const z = sorted(values).map((v) => (v - m) / s);
+  const n = z.length;
+  const shown = Math.min(n, SHOWN);
+  // A summary for the saved figure: far fewer quantiles than cases, so that it does not hold the cases.
+  const few = Math.max(6, Math.min(40, Math.floor(n / 4)));
+  const round = (v: number) => Number(v.toPrecision(5));
+  return {
+    quantiles: Array.from({ length: few }, (_, i) => (i + 0.5) / few).map((p) => [round(normPpf(p)), round(quantile(z, p))]),
+    points: Array.from({ length: shown }, (_, i) => Math.floor(((i + 0.5) * n) / shown)).map((i) => [round(normPpf((i + 0.5) / n)), round(z[i]!)]),
+  };
+}
+
+/** Residuals over the predictions. Where the model fits, the medians stay near zero and the spread stays the same. */
+function spreadOf(fitted: Numbers, residuals: Numbers): Spread {
+  const order = Array.from({ length: fitted.length }, (_, i) => i).sort((a, b) => fitted[a]! - fitted[b]!);
+  const count = Math.max(3, Math.min(14, Math.floor(order.length / 10)));
+  const round = (v: number) => Number(v.toPrecision(6));
+  const step = Math.max(1, Math.floor(order.length / SHOWN));
+  return {
+    bins: Array.from({ length: count }, (_, i) => {
+      const part = order.slice(Math.floor((i * order.length) / count), Math.floor(((i + 1) * order.length) / count));
+      const own = sorted(part.map((k) => residuals[k]!));
+      return { x: round(mean(part.map((k) => fitted[k]!))), low: round(quantile(own, 0.25)), mid: round(quantile(own, 0.5)), high: round(quantile(own, 0.75)) };
+    }),
+    points: order.filter((_, i) => i % step === 0).slice(0, SHOWN + 50).map((k) => [round(fitted[k]!), round(residuals[k]!)]),
   };
 }
 
@@ -65,7 +103,18 @@ export function compute(input: Input): Computed {
   }
   const values = runTest({ ...input, options });
   if (input.kind === "compare") extras.cloud = cloudOf(Array.from({ length: option(input, "k") }, (_, i) => input.columns.y!.filter((_v, k) => input.columns.g![k] === i)));
-  if (input.kind === "paired") extras.cloud = cloudOf([input.columns.a!, input.columns.b!]);
+  if (input.kind === "compare") extras.normal = Array.from({ length: option(input, "k") }, (_, i) => normalPlot(input.columns.y!.filter((_v, k) => input.columns.g![k] === i)));
+  if (input.kind === "paired") {
+    extras.cloud = cloudOf([input.columns.a!, input.columns.b!]);
+    extras.normal = [normalPlot(input.columns.a!.map((v, i) => v - input.columns.b![i]!))];
+  }
+  if (input.kind === "linear") {
+    const x = series(input.columns);
+    const fitted = input.columns.y!.map((_, i) => x.reduce((sum, c, j) => sum + values[`b_${j + 1}`]! * c[i]!, values.b_0!));
+    const residuals = input.columns.y!.map((v, i) => v - fitted[i]!);
+    extras.normal = [normalPlot(residuals)];
+    extras.spread = spreadOf(fitted, residuals);
+  }
   if (input.kind === "logistic") extras.roc = rocPoints(input.columns.y!, series(input.columns));
   if (input.kind === "power") extras.curve = powerCurve(input);
   return { values, extras, options };

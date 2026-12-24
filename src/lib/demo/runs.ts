@@ -1,4 +1,5 @@
 import { REFERENCE } from "../datasets/reference";
+import { stars } from "../analysis/report";
 import { formatter } from "../stats/format";
 import { latexTable } from "../stats/latex";
 import type { ResultTable, Run } from "../stats/types";
@@ -42,7 +43,7 @@ function mannWhitney(): Run {
       { label: "Normal distribution, placebo", result: `Shapiro–Wilk *W* = ${en.r(placebo.shapiro.w)}, ${en.p(placebo.shapiro.p)}`, status: "VIOLATED", meaning: "The same skew as in the other arm." },
       { label: "Equal variances", result: `Levene *F*(${raw.levene.df.join(", ")}) = ${en.n(raw.levene.f)}, ${en.p(raw.levene.p)}`, status: "MET", meaning: "The spread is similar in both arms." },
     ],
-    statisticalResults: { estimates: source.values, tables: [table, compared], figure: { kind: "raincloud", axis: "CRP at week 12 (mg/L)", from: raw.from, to: raw.to, groups: raw.groups.map(({ name, n, density, box }) => ({ name, n, density, box })) } },
+    statisticalResults: { estimates: source.values, tables: [table, compared], figure: { kind: "raincloud", axis: "CRP at week 12 (mg/L)", from: raw.from, to: raw.to, groups: raw.groups.map(({ name, n, density, box }) => ({ name, n, density, box })), brackets: [{ a: 0, b: 1, label: stars(v("p")) }] } },
     apaNarrativeEn: `CRP at week 12 was not normally distributed in the Drug A arm, *W* = ${en.r(drug.shapiro.w)}, ${en.p(drug.shapiro.p)}, or in the placebo arm, *W* = ${en.r(placebo.shapiro.w)}, ${en.p(placebo.shapiro.p)}, so the arms were compared with a Mann–Whitney *U* test. CRP was lower with Drug A (*Mdn* = ${en.n(drug.box.median)} mg/L, *n* = ${drug.n}) than with placebo (*Mdn* = ${en.n(placebo.box.median)} mg/L, *n* = ${placebo.n}), *U* = ${en.count(v("U"))}, ${en.p(v("p"))}, rank-biserial *r* = ${en.r(v("r"))}, 95% CI ${en.ci(v("r_low"), v("r_high"), true)}. The Hodges–Lehmann estimate of the difference was ${en.n(v("shift"))} mg/L, 95% CI ${en.ci(v("shift_low"), v("shift_high"))}. Thirteen of the 240 patients had no week 12 visit and were left out.`,
     apaNarrativeId: `Kadar CRP pada minggu ke-12 tidak berdistribusi normal pada kelompok Drug A, *W* = ${id.r(drug.shapiro.w)}, ${id.p(drug.shapiro.p)}, maupun pada kelompok plasebo, *W* = ${id.r(placebo.shapiro.w)}, ${id.p(placebo.shapiro.p)}, sehingga kedua kelompok dibandingkan dengan uji Mann–Whitney *U*. Kadar CRP kelompok Drug A (*Mdn* = ${id.n(drug.box.median)} mg/L, *n* = ${drug.n}) lebih rendah daripada kelompok plasebo (*Mdn* = ${id.n(placebo.box.median)} mg/L, *n* = ${placebo.n}), *U* = ${id.count(v("U"))}, ${id.p(v("p"))}, *r* rank-biserial = ${id.r(v("r"))}, 95% CI ${id.ci(v("r_low"), v("r_high"), true)}. Estimasi selisih Hodges–Lehmann sebesar ${id.n(v("shift"))} mg/L, 95% CI ${id.ci(v("shift_low"), v("shift_high"))}. Sebanyak 13 dari 240 pasien tidak hadir pada minggu ke-12 dan tidak disertakan dalam analisis.`,
     reproduciblePython: source.python, reproducibleR: source.r,

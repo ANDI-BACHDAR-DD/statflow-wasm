@@ -1,11 +1,11 @@
-import { formatter } from "@/lib/stats/format";
 import { DESIGNS } from "@/lib/stats/tests/power";
 import type { Values } from "@/lib/stats/tests/types";
 import type { AssumptionCheck, Figure, Markup, ResultTable } from "@/lib/stats/types";
 import type { Extras } from "./compute";
+import { numbers } from "./numbers";
 import type { Named, Prepared, Term } from "./prepare";
 
-const en = formatter("en");
+const en = numbers("en");
 
 export const TESTS = {
   student: "Student’s *t* test", welch: "Welch’s *t* test", "mann-whitney": "Mann–Whitney *U* test",
@@ -18,22 +18,12 @@ export type TestName = keyof typeof TESTS;
 
 /** What the assumption guard says about the test that is shown, and what it would use instead. */
 export type Advice = { status: "OK" | "BETTER" | "UNSAFE"; title: Markup; text: Markup; use?: TestName };
-export type Report = { title: string; test?: TestName; choices: TestName[]; advice?: Advice; headline: Markup; checks: AssumptionCheck[]; tables: ResultTable[]; figure?: Figure; figureNote?: string; notes: string[] };
+export type Report = { title: string; test?: TestName; choices: TestName[]; advice?: Advice; headline: Markup; checks: AssumptionCheck[]; tables: ResultTable[]; figure?: Figure; figureNote?: string; /** Figures that check an assumption. */ more?: Figure[]; notes: string[] };
 
 // Numbers --------------------------------------------------------------------------------------------------------------
 
-/** Two decimals, or as many as it takes to see two digits of the scale the number lives on. */
-function digits(scale: number) {
-  const size = Math.abs(scale);
-  return !(size > 0) || !Number.isFinite(size) || size >= 0.1 ? 2 : Math.min(8, 1 - Math.floor(Math.log10(size)));
-}
-const large = (v: number) => (Math.abs(v) >= 100_000 ? `${v < 0 ? "−" : ""}${en.count(Math.abs(v))}` : undefined);
-const on = (scale: number) => (v: number | undefined) => (v === undefined ? "–" : large(v) ?? en.n(v, digits(scale)));
-const range = (low: number | undefined, high: number | undefined, f: (v: number | undefined) => string) => (low === undefined ? "–" : `[${f(low)}, ${f(high)}]`);
-const statistic = (v: number) => large(v) ?? en.n(v);
-const df = (v: number) => (Number.isInteger(v) ? String(v) : en.n(v));
-const percent = (v: number) => `${en.n(v * 100, v > 0.1 && v < 0.9 ? 0 : 1)}%`;
-const significant = (p: number) => p < 0.05;
+const { on, range, statistic, df, percent, ratio } = en;
+export const significant = (p: number) => p < 0.05;
 const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 const plural = (n: number, one: string, many = `${one}s`) => `${en.count(n)} ${n === 1 ? one : many}`;
 
@@ -61,7 +51,8 @@ function normalityCheck(label: string, n: number, skew: number, w: number | unde
 }
 /** A test of means and a test of ranks can disagree. That is worth knowing, whichever of them is reported. */
 const disagreement = (means: number, ranks: number): string[] => (significant(means) === significant(ranks) ? [] : [`The test of the means and the test of the ranks disagree (${en.p(means).replaceAll("*", "")} and ${en.p(ranks).replaceAll("*", "")}). They ask different questions: whether the average differs, and whether a typical case does. Look at the figure before you decide which one you need.`]);
-const effectWord = (size: number, [small, medium, big]: [number, number, number]) => (Math.abs(size) >= big ? "large" : Math.abs(size) >= medium ? "medium" : Math.abs(size) >= small ? "small" : "very small");
+/** Judged as it is printed: a *d* of 0.496 is shown as 0.50 and counts as medium. */
+export const effectWord = (size: number, [small, medium, big]: [number, number, number]) => { const shown = Math.round(Math.abs(size) * 100) / 100; return shown >= big ? "large" : shown >= medium ? "medium" : shown >= small ? "small" : "very small"; };
 const collinear = (values: Values, terms: Term[]): AssumptionCheck[] => {
   if (terms.length < 2) return [];
   const worst = terms.map((t, i) => ({ t, v: values[`vif_${i + 1}`]! })).reduce((a, b) => (b.v > a.v ? b : a));
@@ -101,10 +92,17 @@ function compare(p: Of<"compare">, v: Values, extras: Extras, asked?: TestName):
     title: `${p.outcome.label} by ${p.by.name}`, columns: ["Group", "*n*", "*M*", "*SD*", "*Mdn*", "*IQR*"],
     rows: groups.map((g, i) => [g.name, en.count(g.n), show(g.mean), show(g.sd), show(g.median), `${show(at("q1", i))} to ${show(at("q3", i))}`]),
   };
+  /** The pairs that differ, the clearest first. With two groups the bracket also says when they do not. */
+  function brackets(chosen: TestName): { a: number; b: number; label: string }[] {
+    if (k === 2) return [{ a: 0, b: 1, label: stars(chosen === ranks ? v.u_p! : chosen === unequal ? v.welch_p! : v.t_p!) || "ns" }];
+    const key = chosen === ranks ? "dunn_p" : chosen === unequal ? "gh_p" : "tukey_p";
+    return p.levels.flatMap((_, a) => p.levels.slice(a + 1).map((_x, i) => ({ a, b: a + 1 + i, p: v[`${key}_${a}_${a + 1 + i}`]! }))).filter((x) => significant(x.p)).sort((x, y) => x.p - y.p).slice(0, 5).map((x) => ({ a: x.a, b: x.b, label: stars(x.p) }));
+  }
   const checks = [...normal, { label: "Equal variances", result: `Levene *F*(${k - 1}, ${groups.reduce((a, g) => a + g.n, 0) - k}) = ${en.n(v.levene!)}, ${en.p(v.levene_p!)}`, status: uneven ? "VIOLATED" as const : "MET" as const, meaning: uneven ? "One group is spread out more than another. Student’s test and the usual ANOVA then misjudge the uncertainty." : "The groups vary about equally." }];
-  const figure: Figure | undefined = extras.cloud && { kind: "raincloud", axis: p.outcome.label, from: extras.cloud.from, to: extras.cloud.to, groups: extras.cloud.groups.map((g, i) => ({ name: p.levels[i]!, ...g })) };
+  const figure: Figure | undefined = extras.cloud && { kind: "raincloud", axis: p.outcome.label, from: extras.cloud.from, to: extras.cloud.to, groups: extras.cloud.groups.map((g, i) => ({ name: p.levels[i]!, ...g })), brackets: brackets(test) };
   const disagree = k === 2 ? disagreement(uneven ? v.welch_p! : v.t_p!, v.u_p!) : disagreement(uneven ? v.welch_fp! : v.f_p!, v.h_p!);
-  const shared = { notes: disagree, title: `${p.outcome.label}, compared by ${p.by.name}`, test, choices: [parametric, unequal, ranks], advice, checks, ...(figure && { figure }), ...(extras.cloud?.trimmed && { figureNote: "The outermost 0.5% at each end is not drawn." }) };
+  const more: Figure[] = extras.normal ? [{ kind: "qq", of: p.outcome.label, groups: extras.normal.map((g, i) => ({ name: p.levels[i]!, ...g })) }] : [];
+  const shared = { more, notes: disagree, title: `${p.outcome.label}, compared by ${p.by.name}`, test, choices: [parametric, unequal, ranks], advice, checks, ...(figure && { figure }), ...(extras.cloud?.trimmed && { figureNote: "The outermost 0.5% at each end is not drawn." }) };
   const verdict = (name: TestName) => (name === ranks ? "Met" : p.outcome.ordinal || bad || (name === parametric && uneven) ? "Violated" : "Met");
 
   if (k === 2) {
@@ -173,7 +171,8 @@ function paired(p: Of<"paired">, v: Values, extras: Extras, asked?: TestName): P
         ...(v.v === undefined ? [] : [[TESTS.wilcoxon, `*V* = ${en.n(v.v, v.v % 1 ? 1 : 0)}`, en.pCell(v.v_p!), `Rank-biserial *r* = ${en.r(v.rb!)}`, en.ci(v.rb_low!, v.rb_high!, true), "Met"]]),
       ], note: `${change}: mean difference ${show(v.diff)}, 95% CI ${range(v.low, v.high, show)}, median difference ${show(v.median_diff)}.` },
     ],
-    ...(extras.cloud && { figure: { kind: "raincloud" as const, axis: "Value", from: extras.cloud.from, to: extras.cloud.to, groups: [p.a, p.b].map((m, i) => ({ name: m.name, ...extras.cloud!.groups[i]! })) } }),
+    ...(extras.cloud && { figure: { kind: "raincloud" as const, axis: "Value", from: extras.cloud.from, to: extras.cloud.to, groups: [p.a, p.b].map((m, i) => ({ name: m.name, ...extras.cloud!.groups[i]! })), brackets: [{ a: 0, b: 1, label: stars(pValue) || "ns" }] } }),
+    ...(extras.normal && { more: [{ kind: "qq" as const, of: change, groups: [{ name: "Difference", ...extras.normal[0]! }] }] }),
   };
 }
 
@@ -181,7 +180,7 @@ function paired(p: Of<"paired">, v: Values, extras: Extras, asked?: TestName): P
 
 /** An asterisk that is not the sign for italics. */
 const STAR = "∗";
-const stars = (p: number) => (p < 0.001 ? STAR.repeat(3) : p < 0.01 ? STAR.repeat(2) : p < 0.05 ? STAR : "");
+export const stars = (p: number) => (p < 0.001 ? STAR.repeat(3) : p < 0.01 ? STAR.repeat(2) : p < 0.05 ? STAR : "");
 
 function correlation(p: Of<"correlation">, v: Values, asked?: TestName): Part {
   const x = p.variables;
@@ -212,10 +211,11 @@ function correlation(p: Of<"correlation">, v: Values, asked?: TestName): Part {
       { title: `Matrix of ${test === "pearson" ? "Pearson’s *r*" : "Spearman’s *ρ*"}`, columns: ["Variable", ...x.slice(0, -1).map((_, i) => String(i + 1))], rows: x.map((c, i) => [`${i + 1}. ${c.name}`, ...x.slice(0, -1).map((_, j) => (j < i && v[`${key.r}_${j}_${i}`] !== undefined ? `${en.r(get("r", `${j}_${i}`))}${stars(get("p", `${j}_${i}`))}` : j === i ? "—" : ""))]), note: `${STAR} *p* < .05, ${STAR}${STAR} *p* < .01, ${STAR}${STAR}${STAR} *p* < .001. Not adjusted for the number of pairs.` },
       { title: "Every pair, the strongest first", columns: ["Pair", "*n*", symbol, "95% CI", "*p*"], rows: ranked.slice(0, 45).map((q) => [`${q.a.name}, ${q.b.name}`, en.count(v[`n_${q.key}`]!), en.r(get("r", q.key)), en.ci(get("low", q.key), get("high", q.key), true), en.pCell(get("p", q.key))]), note: `Each pair uses the rows where both are known.${ranked.length > 45 ? ` The ${ranked.length - 45} weakest pairs are only in the matrix.` : ""} A correlation does not say what causes what.${p.used >= 5000 ? " With this many rows, even a relationship too weak to matter has a small *p* value." : ""}` },
     ],
+    figure: { kind: "heatmap", symbol, labels: x.map((c) => c.name), rows: x.map((_, i) => x.slice(0, i).map((_x, j) => { const pair = `${j}_${i}`; return v[`${key.r}_${pair}`] === undefined ? null : { r: Number(get("r", pair).toFixed(4)), stars: stars(get("p", pair)) }; })) },
   };
 }
 
-function linear(p: Of<"linear">, v: Values, asked?: TestName): Part {
+function linear(p: Of<"linear">, v: Values, extras: Extras, asked?: TestName): Part {
   const uneven = significant(v.bp_p!);
   const best: TestName = uneven ? "hc3" : "ols";
   const test: TestName = asked === "hc3" || asked === "ols" ? asked : "ols";
@@ -243,6 +243,8 @@ function linear(p: Of<"linear">, v: Values, asked?: TestName): Part {
         rows: rows.map((label, i) => { const show = on(v[`se_${i}`]!); return [label, show(v[`b_${i}`]), show(get("se", i)), range(get("low", i), get("high", i), show), i ? en.n(v[`beta_${i}`]!) : "", en.n(get("t", i)), en.pCell(get("p", i)), ...(p.terms.length > 1 ? [i ? statistic(v[`vif_${i}`]!) : ""] : [])]; }),
         note: `*N* = ${en.count(v.n!)}. *R*² = ${en.r(v.r2!)}, adjusted *R*² = ${en.r(v.adj_r2!)}. ${test === "hc3" ? "Standard errors are robust to unequal variance (HC3). " : ""}${p.references.length ? `${p.references.join(". ")}.` : ""}`.trim() },
     ],
+    ...(extras.spread && { figure: { kind: "residuals" as const, axis: p.outcome.label, ...extras.spread } }),
+    ...(extras.normal && { more: [{ kind: "qq" as const, of: "Residuals", groups: [{ name: "Residuals", ...extras.normal[0]! }] }] }),
   };
 }
 
@@ -268,9 +270,6 @@ function logistic(p: Of<"logistic">, v: Values, extras: Extras): Part {
     ...(extras.roc && { figure: { kind: "roc" as const, auc: v.auc!, points: extras.roc } }),
   };
 }
-/** An odds ratio near 1 needs more decimals, because it is for one unit of a predictor that may run into the hundreds. Its interval gets as many. */
-const ratio = (v: number, near = v) => (v > 9999 ? "> 9,999" : en.n(v, Math.abs(near - 1) < 0.0995 && Math.abs(near - 1) > 1e-9 ? Math.min(5, digits(near - 1)) : near < 0.1 ? 3 : 2));
-
 // Causes ---------------------------------------------------------------------------------------------------------------
 
 function did(p: Of<"did">, v: Values): Part {
@@ -427,7 +426,7 @@ export function report(p: Prepared, v: Values, extras: Extras, asked?: TestName)
       case "compare": return compare(p, v, extras, asked);
       case "paired": return paired(p, v, extras, asked);
       case "correlation": return correlation(p, v, asked);
-      case "linear": return linear(p, v, asked);
+      case "linear": return linear(p, v, extras, asked);
       case "logistic": return logistic(p, v, extras);
       case "did": return did(p, v);
       case "psm": return psm(p, v);

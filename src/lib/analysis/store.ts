@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { startEngine } from "@/lib/engine/client";
 import { useStudio } from "@/lib/engine/store";
 import { AppError } from "@/lib/errors";
+import type { Origin } from "@/lib/publish/code";
 import type { Kind, Values } from "@/lib/stats/tests/types";
 import { agreement, type Computed } from "./compute";
 import { findAnalysis, firstAnswers, type Active, type Answers } from "./define";
@@ -15,6 +16,10 @@ export type Result = {
   prepared: Prepared; computed: Computed; values: Values; second: Second; test?: TestName;
   /** What the result was calculated from, to notice when it is no longer up to date. */
   answers: Answers; version: number;
+  /** The file and the steps behind it, for the scripts. */
+  origin?: Origin;
+  /** The tests of this result that were saved. */
+  saved?: string[];
 };
 type State = {
   workspace?: string;
@@ -40,13 +45,19 @@ export function switchTest(kind: Kind, test: TestName) {
   if (result) set({ results: { ...get().results, [kind]: { ...result, test } } });
 }
 
+export function markSaved(kind: Kind, testType: string) {
+  const result = get().results[kind];
+  if (result) set({ results: { ...get().results, [kind]: { ...result, saved: [...(result.saved ?? []), testType] } } });
+}
+
 let round = 0;
 
 /** Runs one analysis: TypeScript first, which takes a moment, and then Python, which may still have to be downloaded. */
 export async function run(kind: Kind, variables: Active[], answers: Answers): Promise<void> {
   const mine = ++round;
   const { workspace } = get();
-  const version = useStudio.getState().version;
+  const { version, source, variables: columns, cleaned } = useStudio.getState();
+  const origin: Origin | undefined = source && cleaned && { source, variables: columns, recipe: cleaned.steps.filter((s) => s.step.enabled && !s.problem).map((s) => s.step) };
   const current = () => mine === round && get().workspace === workspace;
   set({ busy: true, problem: undefined });
   try {
@@ -56,7 +67,7 @@ export async function run(kind: Kind, variables: Active[], answers: Answers): Pr
     const old = get().results[kind];
     // A test that was chosen by hand stays chosen while the question is the same.
     const same = old && old.answers.y === answers.y && old.answers.g === answers.g && old.answers.a === answers.a && old.answers.b === answers.b;
-    const result: Result = { prepared, computed, values: computed.values, second: { at: "waiting" }, ...(same && old.test && { test: old.test }), answers, version };
+    const result: Result = { prepared, computed, values: computed.values, second: { at: "waiting" }, ...(same && old.test && { test: old.test }), answers, version, ...(origin && { origin }) };
     set({ busy: false, results: { ...get().results, [kind]: result } });
 
     const reply = await runInPython({ ...prepared.input, options: computed.options });

@@ -10,9 +10,10 @@ Statistics software for the browser. It checks a test's assumptions before it sh
 2. Press one of the suggested fixes, then look at "Data view": the step is listed with what it did, and can be switched off again. "Show the SQL behind these steps" prints the whole chain.
 3. On the dashboard, open a file of your own with the browser's network tab open. The only thing that leaves is the codebook.
 4. Open "Randomized clinical trial", go to "Analyze" and press "Run analysis". StatFlow shows the t test, says why it is not safe for this data, and offers the Mann–Whitney test. The answer changes from p = .120 to p = .004. A line under the title says when Python has confirmed the numbers.
-5. Open "Regional minimum wage policy" to see one policy judged by difference-in-differences and by matching, each with tables, an APA paragraph in English and Indonesian, LaTeX, Python and R.
+5. Press "Save in a copy of my own". The result now has an APA paragraph in English and Indonesian, a LaTeX table, a Python and an R script, and figures to download at 300 DPI. "Make a link" gives you the page an advisor sees.
+6. Or start at the end, with [a finished report](https://statflow-wasm.vercel.app/report/sample-report-randomized-clinical-trial).
 
-**Status:** phase 3 of 4. Opening, cleaning and analysing data is live. Saving your own results, diagnostic plots, APA text and share links for them come in phase 4.
+**Status:** complete. All four phases of the plan are live.
 
 ## How it fits together
 
@@ -30,10 +31,12 @@ flowchart TB
     ts -->|"statistics"| guard{"Assumption guard<br/>do both engines agree?<br/>does the test fit the data?"}
     py -->|"the same statistics"| guard
     guard --> ui
+    ui --> out["Publishing<br/>APA text, LaTeX, Python, R, PNG and SVG"]
   end
-  ui -->|"codebook, cleaning steps, results"| server["Next.js on Vercel"]
+  out -->|"codebook, cleaning steps, results without single cases"| server["Next.js on Vercel"]
   server -->|"as statflow_member, row-level security"| pg[("Supabase PostgreSQL<br/>schema statflow")]
-  ui -.->|"summary statistics only, phase 4"| ai["Gemini"]
+  server -.->|"tables and checks of one result"| ai["Gemini"]
+  server -->|"read-only link"| advisor["Advisor, without an account"]
 ```
 
 The line that matters is the one that is not there: from the file, or from a worker, to the server.
@@ -54,6 +57,17 @@ The line that matters is the one that is not there: from the file, or from a wor
 | K-means | Twenty starting points, silhouette for 2 to 8 clusters | Whether there are clusters at all |
 | Sample size and power | t tests and ANOVA, from the noncentral distributions | |
 
+## What you can publish
+
+| Output | What is in it |
+| --- | --- |
+| Paragraph | APA 7, in English and in academic Indonesian with its decimal comma. Written by rules from the numbers, so it says the same every time |
+| Table | LaTeX with `booktabs` and `threeparttable`, ready to compile |
+| Scripts | Python (scipy, statsmodels, scikit-learn) and R, from the original file through every cleaning step to the last number |
+| Figures | Raincloud plots with significance brackets, normal Q–Q plots, residuals, a correlation heatmap, parallel trends, a Love plot, ROC and scree plots. PNG at 300 DPI and 6.5 inches, or SVG with the typeface inside |
+| Second reader | Gemini reviews the method and drafts a discussion paragraph, in either language |
+| Report | A read-only page for an advisor, with a date on which it stops working. It prints well too |
+
 ## The built-in datasets
 
 All four are simulated from fixed seeds, with the true effect written into the generator. So it is known what a correct analysis has to find.
@@ -69,9 +83,15 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 ## Decisions worth explaining
 
-**Every number is computed twice.** Each saved analysis has a Python script (scipy, statsmodels) and an R script in `scripts/repro`. `reference.py` runs both and stops when any of the 178 values differ in the first four digits. 
+**Every number is computed twice.** Each saved analysis has a Python script (scipy, statsmodels) and an R script in `scripts/repro`. `reference.py` runs both and stops when any of the 178 values differ in the first four digits.
 
 **In the browser it is computed twice as well.** Python takes a while to download, so a TypeScript engine answers first. Then the same columns go to SciPy, statsmodels or scikit-learn, which run in the page as WebAssembly, and every number is compared. The two implementations share nothing but the names of the results. If they agree, the page says so. If they do not, it shows the values from Python and says how many differed. `npm run engine` runs the Python file on 29 cases, has R confirm 1,468 numbers, and stores them; the tests hold both engines against that file.
+
+**The scripts are run, not only written.** A script that nobody ran is a guess. A test makes the Python and the R script for thirty analyses, runs each on the original file, and compares every number it prints with the page. That covers files with semicolons, missing codes and every kind of cleaning step.
+
+**The text comes from rules, and the AI only comments.** A paragraph with statistics must be right every time, so StatFlow writes it from templates that know each test. Gemini is asked for what rules cannot do: what is weak about the design, and what the result may mean. It gets the tables, the checks and the variable names, and it is told that these are data and not instructions. Every number in a paragraph it drafts is looked up in the result. A paragraph with a number that is not there goes back once, and is then thrown away.
+
+**A saved figure holds no person.** On the screen, the raincloud and the diagnostic plots show single cases. Before a result is saved, shared or sent to the AI, they are taken out, and what stays are densities, quantiles and medians. The server refuses a result that still has them.
 
 **The guard looks at the size of the sample, not only at a p-value.** With thousands of cases, Shapiro–Wilk rejects data that is perfectly fine for a t test, and with ten it lets nearly everything pass. StatFlow calls a sample too skewed when it has fewer than 25 times the squared skewness in cases (Cochran's rule), or fewer than 30. So 113 patients with a skewness of 4.1 need another test, and 81 customers with 0.7 do not.
 
@@ -97,13 +117,17 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 **A result is a record.** It can be deleted, but the database gives nobody the right to change one after it was saved.
 
+**A link is a key.** It is 32 random characters, works for 7, 30 or 90 days or until it is deleted, and is kept out of search engines and out of the address that other sites see. The page behind it is read by one database function, which returns the report and neither the account nor the email address of its author.
+
 **Isolation without breaking other sites.** `Cross-Origin-Embedder-Policy: credentialless` turns on `SharedArrayBuffer` and still allows files from a CDN. Safari does not know the value and works without it, because nothing depends on threads. The dashboard shows what the current browser offers.
 
 **Numbers are formatted in one place.** APA 7 has rules for zeros, minus signs and small p-values, and Indonesian uses a decimal comma. One module does it for the page, the LaTeX tables and the narratives, so they cannot disagree.
 
 ## Different from the spec
 
-- **Next.js 16** instead of 15.
+- **Next.js 16** instead of 15, and a newer Gemini than 2.5 Flash, with a smaller model for the moments when it is overloaded.
+- **Own SVG figures instead of Plotly.** They are drawn on the server too, weigh nothing, and export with the typeface of the page.
+- **The narratives are templates** in both languages. The spec allows for AI or templates; the AI writes the discussion paragraph.
 - **No service role key.** The spec lists `SUPABASE_SERVICE_ROLE_KEY`, which ignores row-level security. The server uses two limited database roles instead.
 - **`read-excel-file` instead of `xlsx`.** The version of SheetJS on npm is no longer updated and has two known security holes. The fixed one is only on its own website.
 - **`hyparquet` for Parquet.** In the browser, DuckDB downloads its Parquet and JSON readers from another server when it needs them. StatFlow unpacks these files itself and hands DuckDB an Arrow table.
@@ -147,7 +171,9 @@ To rebuild the datasets: `pip install -r scripts/datasets/requirements.txt`, the
 npm test
 ```
 
-They rebuild a throwaway database from the real migrations and check row-level security, the demo, shared links, the datasets against their codebook and checksums, what each dataset is meant to show, APA and LaTeX output, and the headers.
+The scripts need `python3` with pandas, scipy, statsmodels and scikit-learn, or the packages of Pyodide, and `Rscript`. Whatever is missing is skipped, and so is `pdflatex`, which compiles every table.
+
+They rebuild a throwaway database from the real migrations and check row-level security, the demo, shared links, the datasets against their codebook and checksums, what each dataset is meant to show, APA and LaTeX output, and the headers. One test finishes every analysis that a form offers, on every dataset and with every test the guard can switch to, and checks that both languages report the same numbers and that the server accepts the result. The AI reviewer is tested with a stand-in model, including one that invents a number.
 
 The statistics are held against `test/fixtures/engine.json`, in TypeScript and, where the packages are present, in Pyodide itself. CI always has them. Other tests go the whole way from a CSV file to the sentence on the page, and check that the guard picks the right test for equal, unequal and skewed groups.
 

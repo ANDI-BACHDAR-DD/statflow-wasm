@@ -3,10 +3,12 @@ import { ident, literal, type Cell, type Sql } from "@/lib/engine/sql";
 import type { Input } from "@/lib/stats/tests/types";
 import type { Active, Answers } from "./define";
 
+/** The variables by the part they play, the value that counts as 1 in a yes-or-no variable, and the groups in order. */
+export type Code = { names: Record<string, string>; ones: Record<string, string | number>; levels: (string | number)[] };
 /** What a variable is called in a result. */
 export type Named = { name: string; label: string; ordinal: boolean; skew?: number; group?: string };
-export type Term = { label: string; name: string };
-export type Prepared = { input: Input; /** Rows of the cleaned data, and those that entered the test. */ rows: number; used: number; notes: string[] } & (
+export type Term = { label: string; name: string; /** For a category: the value that this term stands for. */ value?: string | number };
+export type Prepared = { input: Input; /** Rows of the cleaned data, and those that entered the test. */ rows: number; used: number; notes: string[]; /** What a script needs to do the same to the file. */ code: Code } & (
   | { kind: "compare"; outcome: Named; by: Named; levels: string[] }
   | { kind: "paired"; a: Named; b: Named }
   | { kind: "correlation"; variables: Named[] } | { kind: "reliability"; variables: Named[] } | { kind: "pca"; variables: Named[] } | { kind: "kmeans"; variables: Named[] }
@@ -20,7 +22,9 @@ export type Prepared = { input: Input; /** Rows of the cleaned data, and those t
 const FROM = "from cleaned";
 const number = (name: string) => `cast(${ident(name)} as double)`;
 const known = (names: string[]) => names.map((n) => `${ident(n)} is not null`).join(" and ") || "true";
-const named = (v: Active): Named => ({ name: v.name, label: v.label && v.label.length <= 70 ? v.label : v.name, ordinal: v.scale === "ORDINAL", ...(v.summary.skew !== undefined && { skew: v.summary.skew }), ...(v.construct && { group: v.construct }) });
+/** The label, unless it is too long for a sentence or is one itself, as the items of a questionnaire are. */
+const called = (v: Active, most: number) => (v.label && v.label.length <= most && !/[.?!]$/.test(v.label) ? v.label : v.name);
+const named = (v: Active): Named => ({ name: v.name, label: called(v, 70), ordinal: v.scale === "ORDINAL", ...(v.summary.skew !== undefined && { skew: v.summary.skew }), ...(v.construct && { group: v.construct }) });
 const show = (v: Active, value: Cell) => v.valueLabels?.[String(value)] ?? String(value);
 /** For a 0/1 variable, "raised_minimum" says more than "Yes". */
 const YES = /^(1|1\.0|yes|y|true|treated|treatment|after|post|case|event|ya|sesudah|setelah)$/i;
@@ -42,7 +46,7 @@ async function expand(db: Sql, predictors: Active[], where: string) {
   const [terms, sql, references]: [Term[], string[], string[]] = [[], [], []];
   for (const v of predictors) {
     if (v.type !== "VARCHAR" && v.scale !== "NOMINAL") {
-      terms.push({ label: v.label && v.label.length <= 45 ? v.label : v.name, name: v.name });
+      terms.push({ label: called(v, 45), name: v.name });
       sql.push(number(v.name));
       continue;
     }
@@ -53,7 +57,7 @@ async function expand(db: Sql, predictors: Active[], where: string) {
     const reference = isFlag ? levels.find((l) => !YES.test(String(l.value)))! : levels.reduce((a, b) => (b.n > a.n ? b : a));
     for (const level of levels) {
       if (level === reference) continue;
-      terms.push({ label: `${v.name}: ${show(v, level.value)}`, name: v.name });
+      terms.push({ label: `${v.name}: ${show(v, level.value)}`, name: v.name, value: level.value });
       sql.push(flag(v.name, level.value));
     }
     references.push(`${v.name} is compared with ${show(v, reference.value)}`);
@@ -84,8 +88,9 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
   const x = (list: string[]) => list.map((sql, i) => `${sql} as x${i}`);
   const read = (columns: string[], where: string) => db.numbers(`select ${columns.join(", ")} ${FROM} where ${where} order by _at`);
   const option = (key: string) => answers[key] as number;
+  const code = (ones: Code["ones"] = {}, levels: Code["levels"] = []): { code: Code } => ({ code: { names: Object.fromEntries(Object.entries(answers).filter((e): e is [string, string] => typeof e[1] === "string")), ones, levels } });
 
-  if (kind === "power") return { kind, rows: 0, used: 0, notes: [], input: { kind, columns: {}, options: { design: Number(answers.design), effect: option("effect"), alpha: option("alpha"), n: option("n"), k: answers.design === "2" ? option("k") : 2 } } };
+  if (kind === "power") return { kind, rows: 0, used: 0, notes: [], ...code(), input: { kind, columns: {}, options: { design: Number(answers.design), effect: option("effect"), alpha: option("alpha"), n: option("n"), k: answers.design === "2" ? option("k") : 2 } } };
   const rows = await count(db);
   switch (kind) {
     case "compare": {
@@ -100,7 +105,7 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       const plain = levels.every((l) => /^(\d+|yes|no|y|n|true|false|ya|tidak)$/i.test(show(g, l.value)));
       const call = (value: Cell) => (plain ? `${g.name}: ${show(g, value)}` : show(g, value));
       const small = all.filter((l) => l.n < 3);
-      return { kind, input: { kind, columns, options: { k: levels.length } }, rows, used: columns.y!.length, outcome: named(y), by: named(g), levels: levels.map((l) => call(l.value)), notes: small.length ? [`${small.map((l) => show(g, l.value)).join(", ")} ${small.length === 1 ? "has" : "have"} fewer than three cases and ${small.length === 1 ? "was" : "were"} left out.`] : [] };
+      return { kind, ...code({}, levels.map((l) => l.value)), input: { kind, columns, options: { k: levels.length } }, rows, used: columns.y!.length, outcome: named(y), by: named(g), levels: levels.map((l) => call(l.value)), notes: small.length ? [`${small.map((l) => show(g, l.value)).join(", ")} ${small.length === 1 ? "has" : "have"} fewer than three cases and ${small.length === 1 ? "was" : "were"} left out.`] : [] };
     }
     case "paired": {
       const [a, b] = [find("a"), find("b")];
@@ -108,13 +113,13 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       enough(columns.a!.length, 4);
       const first = columns.a![0]! - columns.b![0]!;
       if (columns.a!.every((v, i) => Math.abs(v - columns.b![i]! - first) < 1e-12 * Math.max(1, Math.abs(first)))) throw new AppError(422, "CONSTANT", "The difference is the same in every row, so there is nothing to test.");
-      return { kind, input: { kind, columns, options: {} }, rows, used: columns.a!.length, notes: [], a: named(a), b: named(b) };
+      return { kind, ...code(), input: { kind, columns, options: {} }, rows, used: columns.a!.length, notes: [], a: named(a), b: named(b) };
     }
     case "correlation": {
       const list = chosen();
       const columns = await read(x(list.map((v) => `coalesce(${number(v.name)}, 'nan'::double)`)), "true");
       for (const [i, v] of list.entries()) { const c = columns[`x${i}`]!.filter((n) => !Number.isNaN(n)); enough(c.length, 4); if (c.every((n) => n === c[0])) throw constant(v.name); }
-      return { kind, input: { kind, columns, options: {} }, rows, used: rows, notes: [], variables: list.map(named) };
+      return { kind, ...code(), input: { kind, columns, options: {} }, rows, used: rows, notes: [], variables: list.map(named) };
     }
     case "linear": {
       const [y, list] = [find("y"), chosen()];
@@ -123,7 +128,7 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       const columns = await read([`${number(y.name)} as y`, ...x(sql)], where);
       enough(columns.y!.length, terms.length + 3);
       checkVaries(columns, { y: y.name, ...Object.fromEntries(terms.map((t, i) => [`x${i}`, t.label])) });
-      return { kind, input: { kind, columns, options: {} }, rows, used: columns.y!.length, notes: [], outcome: named(y), terms, references };
+      return { kind, ...code(), input: { kind, columns, options: {} }, rows, used: columns.y!.length, notes: [], outcome: named(y), terms, references };
     }
     case "logistic": {
       const [y, list] = [find("y"), chosen()];
@@ -133,7 +138,7 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       const columns = await read([`${flag(y.name, one)} as y`, ...x(sql)], where);
       enough(columns.y!.length, terms.length + 3);
       checkVaries(columns, Object.fromEntries(terms.map((t, i) => [`x${i}`, t.label])));
-      return { kind, input: { kind, columns, options: { cut: option("cut") } }, rows, used: columns.y!.length, notes: [], outcome: named(y), event: show(y, one), other: show(y, zero), terms, references };
+      return { kind, ...code({ y: one }), input: { kind, columns, options: { cut: option("cut") } }, rows, used: columns.y!.length, notes: [], outcome: named(y), event: show(y, one), other: show(y, zero), terms, references };
     }
     case "did": {
       const [y, treated, post, unit, time] = [find("y"), find("treated"), find("post"), optional("unit"), optional("time")];
@@ -151,7 +156,7 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       if (averages.length > 400) throw new AppError(422, "TOO_MANY_PERIODS", `${at.name} has ${averages.length} different values. Use a coarser period, such as months.`);
       const whole = averages.filter((r) => r.treated !== null && r.others !== null);
       return {
-        kind, input: { kind, columns, options: {} }, rows, used: columns.y!.length, notes: [], outcome: named(y), ...(unit && { unit: named(unit) }), treated: [show(treated, t.one), show(treated, t.zero)],
+        kind, ...code({ treated: t.one, post: p.one }), input: { kind, columns, options: {} }, rows, used: columns.y!.length, notes: [], outcome: named(y), ...(unit && { unit: named(unit) }), treated: [show(treated, t.one), show(treated, t.zero)],
         periods: whole.map((r) => (time ? show(time, r.at!) : r.post ? "After" : "Before")), change: whole.findIndex((r) => r.post === 1), means: { treated: whole.map((r) => Number(r.treated)), others: whole.map((r) => Number(r.others)) },
         oneDate: averages.every((r) => Number(r.kinds) === 1),
       };
@@ -161,20 +166,20 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       const where = known([y, t, ...list, ...(unit ? [unit] : []), ...(post ? [post] : [])].map((v) => v.name));
       const { one } = await twoValues(db, t, where);
       const { terms, sql, references } = await expand(db, list, where);
+      const after = post && (await twoValues(db, post, where)).one;
       let columns: Input["columns"];
       if (!unit) columns = await read([`${number(y.name)} as y`, `${flag(t.name, one)} as t`, ...x(sql)], where);
       else {
         // One row for each case: matching rows of the same case with each other would count it many times over.
         const [mixed] = await db.rows(`select ${ident(unit.name)} as value ${FROM} where ${where} group by 1 having count(distinct ${ident(t.name)}) > 1 limit 1`);
         if (mixed) throw new AppError(422, "NOT_FIXED", `${t.name} changes within ${unit.name} ${mixed.value}. It has to say whether a case was ever treated.`);
-        const after = post && (await twoValues(db, post, where)).one;
         const [then, before] = post ? [`filter (where ${flag(post.name, after!)} = 1)`, `filter (where ${flag(post.name, after!)} = 0)`] : ["", ""];
         const outcome = post ? `avg(${number(y.name)}) ${then} - avg(${number(y.name)}) ${before}` : `avg(${number(y.name)})`;
         columns = await db.numbers(`select * from (select ${outcome} as y, max(${flag(t.name, one)}) as t, ${x(sql.map((s) => `avg(${s}) ${before}`)).join(", ")} ${FROM} where ${where} group by ${ident(unit.name)} order by min(_at)) where y is not null and x0 is not null`);
       }
       enough(columns.y!.length, terms.length + 6);
       checkVaries(columns, { t: t.name, ...Object.fromEntries(terms.map((term, i) => [`x${i}`, term.label])) });
-      return { kind, input: { kind, columns, options: { caliper: 0.2 } }, rows, used: await count(db, where), notes: [], outcome: named(y), treated: show(t, one), terms, references, panel: Boolean(unit), change: Boolean(post), ...(unit && { unit: unit.name }) };
+      return { kind, ...code({ t: one, ...(after !== undefined && { post: after }) }), input: { kind, columns, options: { caliper: 0.2 } }, rows, used: await count(db, where), notes: [], outcome: named(y), treated: show(t, one), terms, references, panel: Boolean(unit), change: Boolean(post), ...(unit && { unit: unit.name }) };
     }
     default: {
       const list = chosen();
@@ -182,7 +187,7 @@ export async function prepare(db: Sql, variables: Active[], kind: Input["kind"],
       const used = columns.x0!.length;
       enough(used, Math.max(10, kind === "kmeans" ? (answers.k as number) * 5 : list.length + 2));
       checkVaries(columns, Object.fromEntries(list.map((v, i) => [`x${i}`, v.name])));
-      return { kind, input: { kind, columns, options: kind === "kmeans" ? { k: option("k") } : kind === "pca" ? { components: Math.min(option("components") ?? 0, list.length) } : {} }, rows, used, notes: [], variables: list.map(named) };
+      return { kind, ...code(), input: { kind, columns, options: kind === "kmeans" ? { k: option("k") } : kind === "pca" ? { components: Math.min(option("components") ?? 0, list.length) } : {} }, rows, used, notes: [], variables: list.map(named) };
     }
   }
 }

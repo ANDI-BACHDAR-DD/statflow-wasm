@@ -1,42 +1,23 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
-import { agreement, compute } from "@/lib/analysis/compute";
+import { agreement } from "@/lib/analysis/compute";
 import { ANALYSES, eligible, findAnalysis, firstAnswers, missing, stillValid, type Active, type Answers } from "@/lib/analysis/define";
-import { prepare } from "@/lib/analysis/prepare";
 import { normality, report, type TestName } from "@/lib/analysis/report";
 import { withStep } from "@/components/studio/health-panel";
 import { DATASETS } from "@/lib/datasets";
 import { REFERENCE } from "@/lib/datasets/reference";
 import type { Column } from "@/lib/engine/compile";
-import { guessVariables, readCsv, tidy } from "@/lib/engine/load";
-import { clean, type Cleaned } from "@/lib/engine/run";
+import { clean } from "@/lib/engine/run";
 import type { RecipeStep, StepDraft } from "@/lib/recipe";
 import type { Kind } from "@/lib/stats/tests/types";
-import { STARTING_RECIPES } from "@/lib/workspaces";
+import { analyse as run, openCsv, openDataset } from "./support/analyses";
 import { openDuckDb, type TestDb } from "./support/duckdb";
 
 let db: TestDb;
 beforeAll(async () => { db = await openDuckDb(); });
 
-async function csv(text: string | Uint8Array, change: (v: Column) => Column = (v) => v): Promise<Cleaned> {
-  db.file("file.csv", typeof text === "string" ? new TextEncoder().encode(text) : text);
-  const loaded = await tidy(db, await readCsv(db, "file.csv", ","));
-  return clean(db, (await guessVariables(db, loaded)).map(change), []);
-}
-/** A built-in dataset, with the recipe its demo workspace starts with. */
-async function dataset(slug: string): Promise<Active[]> {
-  db.file("file.csv", new Uint8Array(readFileSync(join(import.meta.dirname, `../public/datasets/${slug}.csv`))));
-  await tidy(db, await readCsv(db, "file.csv", ","));
-  const variables = DATASETS.find((d) => d.slug === slug)!.variables.map(({ summary: _, ...v }) => v);
-  return (await clean(db, variables, STARTING_RECIPES[slug as keyof typeof STARTING_RECIPES] ?? [])).variables;
-}
-async function analyse(variables: Active[], kind: Kind, answers: Answers, asked?: TestName) {
-  expect(missing(findAnalysis(kind), answers)).toBeUndefined();
-  const prepared = await prepare(db, variables, kind, answers);
-  const { values, extras, options } = compute(prepared.input);
-  return { prepared, values, extras, options, report: report(prepared, values, extras, asked) };
-}
+const csv = async (text: string, change?: (v: Column) => Column) => openCsv(db, "file.csv", text, change && { change });
+const dataset = async (slug: string) => (await openDataset(db, slug)).variables;
+const analyse = (variables: Active[], kind: Kind, answers: Answers, asked?: TestName) => run(db, variables, kind, answers, asked);
 const close = (found: number | undefined, expected: number) => expect(Math.abs(found! - expected)).toBeLessThan(1e-5 * Math.max(1, Math.abs(expected)));
 
 describe("from the cleaned data to the published numbers", () => {

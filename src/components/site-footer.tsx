@@ -5,7 +5,7 @@ const LINKS = [["Portfolio", AUTHOR.portfolio], ["LinkedIn", AUTHOR.linkedin], [
 
 /** The footer of the landing page and the dashboard: what the data is, and who made this. */
 export const SiteFooter = ({ className }: { className?: string }) => (
-  <footer className="border-t text-sm text-muted">
+  <footer className="border-t text-sm text-muted print:hidden">
     <div className={cn("mx-auto max-w-6xl px-5 py-6 sm:px-8", className)}>
       <p>The built-in datasets are simulated. No row describes a real patient, region or customer.</p>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">

@@ -133,4 +133,11 @@ StatFlow Wasm is a zero-upload, browser-native statistical analysis and economet
 - `Sql.numbers()` needs DOUBLE columns without NULL. Write `coalesce(…, 'nan'::double)` where a value can be missing.
 - Differences between two measurements are rounded to twelve digits before they are ranked, or 2.3 − 2.0 and 1.3 − 1.0 are no tie.
 - In report text a single `*` starts italics. For significance stars use `∗` (U+2217).
-- Results of the Analyze tab live in memory only. Phase 4 saves them, with narratives, LaTeX and code.
+- Publishing (phase 4): `src/lib/publish`. `toRun()` makes a `Run` from a result, `toSave()` removes single cases from it. Whatever leaves the browser (saving, the AI) passes `toSave()`. The strict schema in `src/lib/run-input.ts` refuses the rest, so a new field of `Run` or `Figure` has to be added there.
+- In a figure, single cases may only be in fields called `points`. Every other field is a sum, a curve or a quantile.
+- A new test needs a sentence in both languages in `narrative.ts`, both scripts in `scripts.ts` and a case in `test/support/analyses.ts`. `test/scripts.test.ts` runs the scripts and compares, `test/publish.test.ts` compares the languages.
+- A script prints `key = value` with the names of the engine. It reads the file as text first, as StatFlow does.
+- Figures are plain SVG with colours from the theme. `export-figure.ts` writes the colours and the typeface into the file: use `var(--color-…)`, `<text>` and shapes, no CSS classes inside the SVG that change how it looks.
+- The AI (`src/lib/ai`) sees only `summaryOf()`. After changing a prompt or the summary, raise `PROMPT_VERSION` in `src/app/dashboard/results.ts`, or old answers come back from the cache. Without `GEMINI_API_KEY` the tab says that it is off.
+- `SAMPLE_REPORT` is a public link to the demo's trial, written only by `seedDemo()`. The landing page and the README point to it.
+- Saving from a sample makes the visitor's own copy first (`keepCopy()`), because `is_sample` rows are read-only.

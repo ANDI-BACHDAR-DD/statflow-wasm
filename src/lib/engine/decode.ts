@@ -2,7 +2,7 @@ import { Float64, Table, tableToIPC, Utf8, vectorFromArray, type Vector } from "
 import { AppError } from "@/lib/errors";
 
 export type Format = "csv" | "xlsx" | "parquet" | "json";
-export type Decoded = { kind: "csv"; bytes: Uint8Array; delimiter: string } | { kind: "arrow"; /** Names of the columns c0, c1 and so on, as the file has them. */ names: string[]; bytes: Uint8Array } | { kind: "sheets"; sheets: string[] };
+export type Decoded = { kind: "csv"; bytes: Uint8Array; delimiter: string } | { kind: "arrow"; /** Names of the columns c0, c1 and so on, as the file has them. */ names: string[]; bytes: Uint8Array; /** Rows above the header. */ skip?: number } | { kind: "sheets"; sheets: string[] };
 
 const MB = 1024 * 1024;
 const LARGEST: Record<Format, number> = { csv: 300 * MB, parquet: 300 * MB, json: 150 * MB, xlsx: 60 * MB };
@@ -141,5 +141,5 @@ async function fromExcel(bytes: Uint8Array, wanted?: string): Promise<Decoded> {
   const [header, rows] = [chosen.data[at]!, chosen.data.slice(at + 1).filter((row) => filledCells(row) > 0)];
   const width = Math.max(header.length, ...rows.slice(0, 1000).map((r) => r.length));
   const columns = Array.from({ length: width }, (_, i) => ({ name: String(plain(header[i]) ?? ""), values: rows.map((r) => r[i]) })).filter((c) => c.name || c.values.some((v) => v !== null && v !== undefined));
-  return toArrow(columns);
+  return { ...toArrow(columns), ...(at > 0 && { skip: at }) } as Decoded;
 }

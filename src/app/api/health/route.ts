@@ -10,9 +10,9 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const config = (() => {
     try {
-      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD };
+      return { env: "ok" as const, demo: !!env().DEMO_PASSWORD, ai: !!env().GEMINI_API_KEY };
     } catch {
-      return { env: "missing" as const, demo: false };
+      return { env: "missing" as const, demo: false, ai: false };
     }
   })();
   let database: "ok" | string = "skipped";

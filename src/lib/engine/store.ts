@@ -8,7 +8,7 @@ import { readFile, startEngine, type Engine } from "./client";
 import type { Column } from "./compile";
 import { checkSize, formatOf } from "./decode";
 import { forgetFile, storedFile, storeFile, type StoredFile } from "./files";
-import { guessVariables, missingColumns, type Loaded } from "./load";
+import { guessVariables, missingColumns, type Loaded, type Source } from "./load";
 import { withoutRareCategories } from "./profile";
 import { clean, describeRaw, type Cleaned } from "./run";
 
@@ -32,6 +32,8 @@ type State = {
   recipe: RecipeStep[];
   rowCount: number;
   notes: string[];
+  /** The file as a script has to read it. */
+  source?: Source;
   cleaned?: Cleaned;
   /** Counts the runs of the recipe, so the grid knows when its rows are old. */
   version: number;
@@ -54,14 +56,21 @@ export class SheetChoice extends Error {
   constructor(readonly sheets: string[]) { super("This file has more than one sheet"); }
 }
 
-async function read(file: StoredFile): Promise<{ db: Engine; loaded: Loaded }> {
+async function read(file: StoredFile): Promise<{ db: Engine; loaded: Loaded; source: Source }> {
   const format = formatOf(file.name);
   checkSize(format, file.blob.size);
   set({ phase: { at: "starting", megabytes: 0 } });
   const [db, decoded] = await Promise.all([engine(), readFile({ blob: file.blob, format, ...(file.sheet && { sheet: file.sheet }) })]);
   if (decoded.kind === "sheets") throw new SheetChoice(decoded.sheets);
   set({ phase: { at: "reading", name: file.name } });
-  return { db, loaded: await db.load(decoded) };
+  const loaded = await db.load(decoded);
+  return {
+    db, loaded,
+    source: {
+      name: file.name.replace(/^.*[\\/]/, ""), format, separators: loaded.separators, renamed: loaded.renamed, ...(file.sheet && { sheet: file.sheet }),
+      ...(decoded.kind === "csv" ? { delimiter: decoded.delimiter } : decoded.skip && { skip: decoded.skip }),
+    },
+  };
 }
 
 /** Opens a file as a new workspace and returns its id. Only the codebook goes to the server. */
@@ -69,7 +78,7 @@ export async function openNewFile(file: StoredFile): Promise<string> {
   // What was open before is gone from the database, so nothing on the page may still point to it.
   set({ phase: { at: "idle" }, workspace: undefined, cleaned: undefined, notes: [], recipe: [], variables: [] });
   try {
-    const { db, loaded } = await read(file);
+    const { db, loaded, source } = await read(file);
     const variables: Column[] = await guessVariables(db, loaded);
     const cleaned = await clean(db, variables, []);
     // Without steps and missing codes, the cleaned data is the file.
@@ -81,7 +90,7 @@ export async function openNewFile(file: StoredFile): Promise<string> {
     if (!made.ok) throw new AppError(409, "NOT_SAVED", made.error);
     const kept = await storeFile(made.id, file);
     set({
-      phase: { at: "ready" }, workspace: { id: made.id, isSample: false, ...content }, variables, recipe: [], rowCount: loaded.rowCount, cleaned, version: get().version + 1, saving: "saved", problem: undefined, edited: false,
+      phase: { at: "ready" }, workspace: { id: made.id, isSample: false, ...content }, variables, recipe: [], rowCount: loaded.rowCount, source, cleaned, version: get().version + 1, saving: "saved", problem: undefined, edited: false,
       notes: [...loaded.notes, ...(kept ? [] : ["This browser could not keep a copy of the file. You will be asked for it when you come back."])],
     });
     return made.id;
@@ -131,7 +140,7 @@ export async function reopenFile(file: StoredFile): Promise<void> {
 }
 
 async function fill(file: StoredFile, workspace: OpenedWorkspace) {
-  const { db, loaded } = await read(file);
+  const { db, loaded, source: opened } = await read(file);
   if (get().workspace !== workspace) return;
   const lost = missingColumns(loaded, workspace.variables);
   if (lost.length) return set({ phase: { at: "needs-file", problem: `This is a different file. It has no column called ${lost.slice(0, 3).join(", ")}${lost.length > 3 ? ` and ${lost.length - 3} more` : ""}.` } });
@@ -139,7 +148,9 @@ async function fill(file: StoredFile, workspace: OpenedWorkspace) {
   const variables = get().variables.map((v) => ({ ...v, type: typeOf.get(v.name)! }));
   const cleaned = await clean(db, variables, get().recipe);
   if (get().workspace !== workspace) return;
-  set({ phase: { at: "ready" }, variables, rowCount: loaded.rowCount, notes: loaded.notes, cleaned, version: get().version + 1 });
+  // A built-in dataset is opened as Parquet, and offered to people as CSV.
+  const source: Source = workspace.datasetSlug ? { name: `${workspace.datasetSlug}.csv`, format: "csv", delimiter: ",", separators: false, renamed: false } : opened;
+  set({ phase: { at: "ready" }, variables, rowCount: loaded.rowCount, notes: loaded.notes, source, cleaned, version: get().version + 1 });
 }
 
 // Changes -----------------------------------------------------------------------------------------------------------

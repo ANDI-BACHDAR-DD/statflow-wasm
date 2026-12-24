@@ -9,13 +9,14 @@ import { AUTHOR } from "@/lib/author";
 import { DATASETS } from "@/lib/datasets";
 import { REFERENCE, REFERENCE_COUNT } from "@/lib/datasets/reference";
 import { demoRuns } from "@/lib/demo/runs";
+import { SAMPLE_REPORT } from "@/lib/demo/seed";
 import { formatCount } from "@/lib/utils";
 
-const PHASES = [
-  ["Datasets, saved results and accounts", "Four datasets with a codebook, five finished analyses with tables, narratives and code, and a private workspace for every account.", true],
-  ["Your own data, in the browser", "CSV, Excel, Parquet and JSON files in DuckDB-Wasm, a data and variable view as in SPSS, cleaning steps you can switch off again, and a check for leaks and other problems.", true],
-  ["The statistics engine", "Eleven kinds of analysis, from group comparisons to matching and sample size. Each one checks its assumptions first, and SciPy in your browser repeats the calculation.", true],
-  ["Publishing", "Raincloud and diagnostic plots at 300 DPI, APA and LaTeX output, an AI reviewer that never sees your rows, and read-only links for your advisor.", false],
+const STEPS = [
+  ["Open", "CSV, Excel, Parquet and JSON files, read by a database inside your browser. A data view and a variable view as in SPSS, for up to a million rows."],
+  ["Clean", "Steps that you can switch off again, and a check for missing values, codes like 999, skew, and variables that give the outcome away."],
+  ["Test", "Eleven kinds of analysis, from group comparisons to matching and sample size. Each one checks its assumptions first, and SciPy in your browser repeats the calculation."],
+  ["Publish", "An APA paragraph in English and Indonesian, LaTeX tables, figures at 300 DPI, Python and R scripts, an AI reviewer that never sees your rows, and a link for your advisor."],
 ] as const;
 
 export default function HomePage() {
@@ -47,7 +48,7 @@ export default function HomePage() {
             <ul className="mt-8 divide-y border-y">
               {DATASETS.map((d) => (
                 <li key={d.slug} className="grid items-center gap-x-10 gap-y-4 py-7 md:grid-cols-[14rem_1fr]">
-                  <div className="max-w-56"><ResultFigure figure={runs[d.slug]![0]!.statisticalResults.figure} compact /></div>
+                  <div className="max-w-56"><ResultFigure figure={runs[d.slug]![0]!.statisticalResults.figure!} compact /></div>
                   <div>
                     <h3 className="text-xl font-bold">{d.question}</h3>
                     <p className="mt-2 max-w-2xl">{d.summary}</p>
@@ -63,21 +64,22 @@ export default function HomePage() {
           <h2 className="text-3xl font-bold tracking-tight">Checked twice, in Python and in R</h2>
           <div className="max-w-2xl space-y-4 text-lg leading-relaxed">
             <p>The saved analyses contain {REFERENCE_COUNT} numbers. Each one was computed with scipy and statsmodels, and again in R. The two agree to at least four significant digits.</p>
-            <p>The scripts come with every result, so you can run them yourself. The engine that will do this in your browser has to reproduce the same numbers before it ships.</p>
+            <p>What you calculate yourself is done twice as well: once by StatFlow, and once by SciPy, statsmodels or scikit-learn inside your browser. Every result comes with its scripts, from your file to the last number, so that anyone can repeat it.</p>
           </div>
         </section>
 
         <section className="border-t">
           <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8">
-            <h2 className="text-3xl font-bold tracking-tight">What works today, and what comes next</h2>
+            <h2 className="text-3xl font-bold tracking-tight">From the file to the manuscript</h2>
             <ol className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
-              {PHASES.map(([title, text, live], i) => (
+              {STEPS.map(([title, text], i) => (
                 <li key={title} className="border-t-2 border-ink pt-4">
-                  <h3 className="flex flex-wrap items-baseline justify-between gap-x-4 text-xl font-bold"><span>{i + 1}. {title}</span><span className={live ? "text-base font-semibold text-ok" : "text-base font-medium text-muted"}>{live ? "Live now" : "Planned"}</span></h3>
+                  <h3 className="text-xl font-bold">{i + 1}. {title}</h3>
                   <p className="mt-2 text-muted">{text}</p>
                 </li>
               ))}
             </ol>
+            <p className="mt-10 text-lg">Do you want to see the end first? <Link href={`/report/${SAMPLE_REPORT}`} className="font-semibold underline underline-offset-4">Open a finished report</Link>, the way an advisor gets it.</p>
           </div>
         </section>
 

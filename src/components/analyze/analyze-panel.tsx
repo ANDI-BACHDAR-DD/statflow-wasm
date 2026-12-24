@@ -3,6 +3,7 @@
 import { useEffect, useId } from "react";
 import { FormMessage } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
+import type { Ai } from "@/components/workspace/publication";
 import { ANALYSES, findAnalysis, missing, stillValid, type Answers } from "@/lib/analysis/define";
 import { answersOf, choose, enter, run, setAnswers, useAnalysis } from "@/lib/analysis/store";
 import type { Cleaned } from "@/lib/engine/run";
@@ -13,7 +14,7 @@ import { ResultView } from "./result";
 const same = (a: Answers, b: Answers) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every((key) => JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
 /** Choose a question, choose the variables, and read the answer. All of it is calculated in this browser. */
-export function AnalyzePanel({ workspaceId, cleaned, version }: { workspaceId: string; cleaned: Cleaned; version: number }) {
+export function AnalyzePanel({ workspaceId, cleaned, version, ai }: { workspaceId: string; cleaned: Cleaned; version: number; ai: Ai }) {
   const id = useId();
   const state = useAnalysis();
   useEffect(() => enter(workspaceId), [workspaceId]);
@@ -46,7 +47,7 @@ export function AnalyzePanel({ workspaceId, cleaned, version }: { workspaceId: s
         <AnalysisForm key={kind} analysis={analysis} answers={answers} variables={variables} busy={state.busy} onChange={(next) => setAnswers(kind, next)} onRun={start} />
         <FormMessage>{state.problem}</FormMessage>
       </section>
-      {result ? <ResultView kind={kind} result={result} stale={kind !== "power" && (result.version !== version || !same(result.answers, answers))} onRun={start} /> : (
+      {result ? <ResultView ai={ai} kind={kind} result={result} stale={kind !== "power" && (result.version !== version || !same(result.answers, answers))} onRun={start} /> : (
         <div className="max-w-xl text-muted">
           <h2 className="text-2xl font-bold tracking-tight text-ink">No result yet</h2>
           <p className="mt-2">Choose the variables and run the analysis. Before you see a result, StatFlow checks whether the test suits your data, and offers another one if it does not.</p>

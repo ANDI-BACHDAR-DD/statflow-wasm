@@ -20,12 +20,14 @@
     "engine": "python3 scripts/engine/fixtures.py"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.149",
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
     "@fontsource-variable/libre-franklin": "^5.3.1",
     "@fontsource-variable/stix-two-text": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "@tanstack/react-virtual": "^3.15.4",
+    "ai": "^7.1.20",
     "apache-arrow": "^17.0.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

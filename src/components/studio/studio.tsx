@@ -8,6 +8,7 @@ import { renameTo } from "@/app/dashboard/actions";
 import { AnalyzePanel } from "@/components/analyze/analyze-panel";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/field";
+import type { Ai } from "@/components/workspace/publication";
 import { VariableTable } from "@/components/workspace/variable-table";
 import { startEngine } from "@/lib/engine/client";
 import { keepCopy, openWorkspace, reopenFile, save, useStudio, type OpenedWorkspace } from "@/lib/engine/store";
@@ -25,7 +26,7 @@ const VIEWS = [["output", "Output"], ["variables", "Variable view"], ["data", "D
 type View = (typeof VIEWS)[number][0];
 
 /** One workspace. The results come from the server; the other views work on the data, which only this browser has. */
-export function Studio({ workspace, hasRuns, output, about }: { workspace: OpenedWorkspace; hasRuns: boolean; output: ReactNode; about: ReactNode }) {
+export function Studio({ workspace, hasRuns, ai, output, about }: { workspace: OpenedWorkspace; hasRuns: boolean; ai: Ai; output: ReactNode; about: ReactNode }) {
   const router = useRouter();
   const asked = useSearchParams().get("view");
   const view: View = VIEWS.find(([key]) => key === asked)?.[0] ?? (hasRuns ? "output" : "data");
@@ -89,7 +90,7 @@ export function Studio({ workspace, hasRuns, output, about }: { workspace: Opene
           {cleaned ? (
             <>
               {view === "variables" && <VariableEditor variables={state.variables} cleaned={cleaned} />}
-              {view === "analyze" && <AnalyzePanel workspaceId={workspace.id} cleaned={cleaned} version={state.version} />}
+              {view === "analyze" && <AnalyzePanel workspaceId={workspace.id} cleaned={cleaned} version={state.version} ai={ai} />}
               {view === "check" && <HealthPanel variables={state.variables} cleaned={cleaned} busy={state.busy} />}
               {view === "data" && (
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">

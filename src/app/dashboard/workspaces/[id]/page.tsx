@@ -5,12 +5,21 @@ import { cache } from "react";
 import { z } from "zod";
 import { Studio } from "@/components/studio/studio";
 import { Button } from "@/components/ui/button";
+import { DeleteRun } from "@/components/workspace/delete-run";
 import { DeleteWorkspace } from "@/components/workspace/delete-workspace";
 import { RunView } from "@/components/workspace/run";
+import { ShareReport } from "@/components/workspace/share-report";
 import { requireMember } from "@/lib/auth";
-import { findDataset } from "@/lib/datasets";
+import { aiReady } from "@/lib/ai/model";
+import { DATASETS, findDataset } from "@/lib/datasets";
+import { SAMPLE_REPORT } from "@/lib/demo/seed";
+import { appUrl } from "@/lib/env";
+import { listLinks } from "@/lib/runs";
 import { formatBytes } from "@/lib/utils";
 import { loadWorkspace } from "@/lib/workspaces";
+
+/** The reviewer can take most of a minute when Google is busy. */
+export const maxDuration = 60;
 
 const load = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) return null;
@@ -27,6 +36,14 @@ export default async function WorkspacePage({ params }: PageProps<"/dashboard/wo
   const w = await load(id);
   if (!w) notFound();
   const dataset = findDataset(w.datasetSlug);
+  const ai = aiReady() ? "on" : "off";
+  const { user } = await requireMember();
+  const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+  const now = new Date();
+  const links = w.isSample ? [] : (await listLinks(user, id)).map((l) => {
+    const over = l.expiresAt !== null && l.expiresAt <= now;
+    return { id: l.id, url: appUrl(`/report/${l.token}`), works: l.active && !over, status: over ? `Stopped working on ${day.format(l.expiresAt!)}` : l.expiresAt ? `Works until ${day.format(l.expiresAt)}` : "Works until you delete it" };
+  });
   return (
     <>
       <div className="mx-auto max-w-[96rem] px-5 pt-6 sm:px-8"><Link href="/dashboard" className="text-muted underline underline-offset-4 hover:text-ink">All workspaces</Link></div>
@@ -34,10 +51,18 @@ export default async function WorkspacePage({ params }: PageProps<"/dashboard/wo
         key={id}
         workspace={{ id, title: w.title, description: w.description, datasetName: w.datasetName, datasetSlug: w.datasetSlug, rowCount: w.rowCount, variables: w.variableSchema, recipe: w.cleaningRecipe, isSample: w.isSample }}
         hasRuns={w.runs.length > 0}
-        output={w.runs.length ? <div className="divide-y pt-8">{w.runs.map((run) => <RunView key={run.id} run={run} />)}</div> : (
+        ai={ai}
+        output={w.runs.length ? (
+          <>
+            {w.isSample
+              ? w.datasetSlug === DATASETS[0]!.slug && <p className="mt-6 rounded bg-brand-soft px-4 py-3">This is what you save and hand on. <Link href={`/report/${SAMPLE_REPORT}`} className="font-semibold underline underline-offset-4">See this analysis as an advisor gets it</Link></p>
+              : <div className="pt-4"><ShareReport workspaceId={id} links={links} /></div>}
+            <div className="divide-y pt-8">{w.runs.map((run) => <RunView key={run.id} run={run} ai={ai} actions={!w.isSample && <DeleteRun id={run.id} title={run.title} />} />)}</div>
+          </>
+        ) : (
           <div className="max-w-2xl py-12">
             <h2 className="text-2xl font-bold">No analyses yet</h2>
-            <p className="mt-2 text-muted">Tests run in your browser, on the cleaned data. Their results stay in this tab for now: saving them, with a report to share, comes in phase 4.</p>
+            <p className="mt-2 text-muted">Tests run in your browser, on the cleaned data. Save a result and it appears here, with its paragraph, tables, code and figures, ready to share with your advisor.</p>
             <Button asChild className="mt-5"><Link href="?view=analyze">Run an analysis</Link></Button>
           </div>
         )}

@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { DATASETS } from "../datasets";
 import { asServer } from "../db/client";
-import { analysisRuns, profiles, workspaces } from "../db/schema";
+import { analysisRuns, profiles, sharedReports, workspaces } from "../db/schema";
 import { STARTING_RECIPES } from "../workspaces";
 import { demoRuns } from "./runs";
 
 export const DEMO_EMAIL = "demo@statflow.dev";
+/** The report of the clinical trial, shared on purpose. Real links are random: see createLink. */
+export const SAMPLE_REPORT = "sample-report-randomized-clinical-trial";
 export const DEMO_LAB = "Clinical & Econometric Research Lab";
 
 const [MINUTE, HOUR, DAY] = [60_000, 3_600_000, 86_400_000];
@@ -39,6 +41,9 @@ export async function seedDemo({ userId, olderThanMinutes, now = new Date() }: {
     await tx.insert(analysisRuns).values(samples.flatMap((d) => (runs[d.slug] ?? []).map((run, i) => ({
       ...run, id: stableId(`demo-run:${userId}:${d.slug}:${run.testType}`), workspaceId: d.id, createdAt: new Date(d.created.getTime() + (i + 1) * HOUR),
     }))));
+    // The seed is the only place that writes this token, so the link in the lab and on the landing page always opens.
+    await tx.delete(sharedReports).where(eq(sharedReports.shareToken, SAMPLE_REPORT));
+    await tx.insert(sharedReports).values({ workspaceId: samples[0]!.id, shareToken: SAMPLE_REPORT });
     await tx.update(profiles).set({ institution: DEMO_LAB, demoSeededAt: now }).where(eq(profiles.id, userId));
     return true;
   });

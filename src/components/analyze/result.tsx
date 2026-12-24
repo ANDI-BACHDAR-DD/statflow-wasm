@@ -4,11 +4,14 @@ import { Check, CircleCheck, Info, LoaderCircle, ShieldAlert, TriangleAlert } fr
 import { useMemo } from "react";
 import { Markup, Stat } from "@/components/markup";
 import { Button } from "@/components/ui/button";
+import { Publication, type Ai } from "@/components/workspace/publication";
 import { Evidence, ResultTables } from "@/components/workspace/run";
 import { report, TESTS, type Advice } from "@/lib/analysis/report";
 import { switchTest, type Result, type Second } from "@/lib/analysis/store";
+import { toRun } from "@/lib/publish/run";
 import type { Kind } from "@/lib/stats/tests/types";
 import { cn } from "@/lib/utils";
+import { SaveResult } from "./save-result";
 
 const TONE: Record<Advice["status"], { icon: typeof Check; className: string }> = {
   OK: { icon: CircleCheck, className: "border-ok bg-ok-soft" },
@@ -48,8 +51,10 @@ function Confirmation({ second }: { second: Second }) {
   return <p role="status" className={cn("mt-2 flex items-start gap-2 text-sm font-medium", tone)}><Icon className={cn("mt-0.5 size-4 shrink-0", second.at === "waiting" && "animate-spin")} aria-hidden />{text}</p>;
 }
 
-export function ResultView({ kind, result, stale, onRun }: { kind: Kind; result: Result; stale: boolean; onRun: () => void }) {
+export function ResultView({ kind, result, stale, ai, onRun }: { kind: Kind; result: Result; stale: boolean; ai: Ai; onRun: () => void }) {
   const r = useMemo(() => report(result.prepared, result.values, result.computed.extras, result.test), [result]);
+  const { second } = result;
+  const run = useMemo(() => toRun({ ...result, confirmed: second.at === "agrees" ? { by: second.versions, numbers: second.compared } : undefined }, result.origin, r), [result, second, r]);
   return (
     <article aria-labelledby="result" className="min-w-0">
       {stale && (
@@ -58,13 +63,17 @@ export function ResultView({ kind, result, stale, onRun }: { kind: Kind; result:
           <Button variant="outline" size="sm" onClick={onRun}>Run it again</Button>
         </div>
       )}
-      <h2 id="result" className="text-2xl font-bold tracking-tight wrap-anywhere"><Markup>{r.title}</Markup></h2>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <h2 id="result" className="min-w-0 flex-1 basis-80 text-2xl font-bold tracking-tight wrap-anywhere"><Markup>{r.title}</Markup></h2>
+        <SaveResult kind={kind} result={result} run={run} stale={stale} />
+      </div>
       <Confirmation second={result.second} />
       {r.advice && r.test && <Guard kind={kind} advice={r.advice} test={r.test} choices={r.choices} />}
       <p className="mt-6 max-w-3xl text-xl leading-relaxed wrap-anywhere"><Stat>{r.headline}</Stat></p>
       {r.notes.length > 0 && <ul className="mt-3 max-w-3xl space-y-1 text-muted">{r.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-      <Evidence figure={r.figure} note={r.figureNote} checks={r.checks} />
+      <Evidence figure={r.figure} note={r.figureNote} more={r.more} checks={r.checks} name={r.title.replaceAll("*", "")} />
       <ResultTables tables={r.tables} />
+      <Publication run={run} ai={ai} />
     </article>
   );
 }

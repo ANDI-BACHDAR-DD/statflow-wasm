@@ -10,6 +10,9 @@ const schema = z.object({
   APP_URL: optional,
   // Password of demo@statflow.dev, the shared account behind the demo button.
   DEMO_PASSWORD: optional,
+  // For the AI reviewer. Without it, everything else works.
+  GEMINI_API_KEY: optional,
+  GEMINI_MODEL: optional,
 });
 
 export type Env = z.infer<typeof schema>;

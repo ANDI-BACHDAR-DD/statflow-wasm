@@ -7,7 +7,7 @@ export const MAX_COLUMNS = 500;
 export const EMPTY_WORDS = ["na", "n/a", "nan", "null", "none", "missing", ".", "-", "#n/a"];
 
 export type LoadedColumn = { name: string; type: Variable["type"] };
-export type Loaded = { rowCount: number; columns: LoadedColumn[]; /** What was decided while reading, for the person to check. */ notes: string[] };
+export type Loaded = { rowCount: number; columns: LoadedColumn[]; /** What was decided while reading, for the person to check. */ notes: string[]; /** Numbers in the file have separators between thousands, or a decimal comma. */ separators: boolean; /** Names that StatFlow changed, because they were empty, repeated or held extra spaces. */ renamed: boolean };
 
 const unreadable = (message: string) => new AppError(422, "UNREADABLE", message);
 
@@ -44,6 +44,7 @@ export async function tidy(db: Sql, { decimalComma = false, names: given }: { de
   const names = uniqueNames(given ?? found.map((c) => String(c.name)));
   const words = `(${EMPTY_WORDS.map(text).join(", ")})`;
   const notes: string[] = [];
+  let separators = false;
   const columns: LoadedColumn[] = [];
   const select: string[] = [];
 
@@ -70,6 +71,7 @@ export async function tidy(db: Sql, { decimalComma = false, names: given }: { de
         : withComma && !decimalComma && thousands === values ? `replace(${value}, ',', '')` : undefined;
       if (!clean) return asText;
       const name = names[columns.length]!;
+      if (clean !== value) separators = true;
       if (empty) notes.push(`${name}: ${empty} ${empty === 1 ? "cell says" : "cells say"} NA or similar and ${empty === 1 ? "counts" : "count"} as missing.`);
       if (clean !== value && decimalComma) notes.push(`${name}: read with a decimal comma, so 1.234,5 is 1234.5.`);
       return number(`try_cast(case when lower(${value}) not in ${words} then ${clean} end as double)`);
@@ -90,8 +92,12 @@ export async function tidy(db: Sql, { decimalComma = false, names: given }: { de
 
   await db.run(`create or replace table raw as select cast(row_number() over () - 1 as bigint) as _row, ${select.join(", ")} from imported`);
   await db.run(`drop table imported`);
-  return { rowCount: Number(rowCount), columns, notes };
+  const originals = given ?? found.map((c) => String(c.name));
+  return { rowCount: Number(rowCount), columns, notes, separators, renamed: names.some((n, i) => n !== originals[i]) };
 }
+
+/** How the opened file has to be read, for a script that starts from the same file. */
+export type Source = { name: string; format: "csv" | "xlsx" | "parquet" | "json"; delimiter?: string; sheet?: string; /** Rows above the header, in Excel. */ skip?: number; separators: boolean; renamed: boolean };
 
 /** Every column needs a name of its own. Empty ones get their position, and DuckDB does not tell "Age" from "age". */
 export function uniqueNames(names: string[]): string[] {
