@@ -197,6 +197,7 @@ export function studentizedRangeSf(q: number, k: number, df: number): number {
     }
     return sum;
   };
-  return Math.min(1, Math.max(0, overScale(df, (s) => tail(q * s))));
+  // From here on the spread counts as known, as in scipy. The difference is in the fifth digit.
+  return Math.min(1, Math.max(0, df >= 100_000 ? tail(q) : overScale(df, (s) => tail(q * s))));
 }
 export const studentizedRangePpf = (p: number, k: number, df: number) => solve((q) => studentizedRangeSf(q, k, df), 1 - p, 2, 5);

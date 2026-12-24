@@ -3,6 +3,9 @@
 StatFlow runs this file in the browser, on Pyodide, and compares every number with the one TypeScript found. Both use the
 same names, so a result only counts as confirmed when two independent implementations agree on it.
 scripts/engine/fixtures.py runs it with ordinary Python, and scripts/engine/check.R repeats the tests in R.
+
+In the browser NumPy counts with 32 bits, so a product of two counts overflows from about 46,000 rows, without an error.
+Counts are therefore turned into Python's own integers, or floats, before they are multiplied.
 """
 import numpy as np
 from scipy import stats
@@ -102,8 +105,8 @@ def two(a, b):
 def several(groups):
     from scipy.optimize import brentq
 
-    k, sizes = len(groups), np.array([len(x) for x in groups])
-    n, everything = sizes.sum(), np.concatenate(groups)
+    k, sizes = len(groups), np.array([len(x) for x in groups], dtype=float)
+    n, everything = sum(len(x) for x in groups), np.concatenate(groups)
     f, p = stats.f_oneway(*groups)
     d1, d2 = k - 1, n - k
     within = sum(((x - x.mean()) ** 2).sum() for x in groups)
@@ -124,7 +127,7 @@ def several(groups):
     out |= {"h": h, "h_p": h_p, "eps2": h / (n - 1)}
     tukey, howell = stats.tukey_hsd(*groups), stats.tukey_hsd(*groups, equal_var=False)
     t, g = tukey.confidence_interval(), howell.confidence_interval()
-    ranks = np.split(stats.rankdata(everything), np.cumsum(sizes)[:-1])
+    ranks = np.split(stats.rankdata(everything), np.cumsum([len(x) for x in groups])[:-1])
     variance = n * (n + 1) / 12 - ties(everything) / (12 * (n - 1))
     pairs = [(i, j) for i in range(k) for j in range(i + 1, k)]
     z = [(ranks[i].mean() - ranks[j].mean()) / np.sqrt(variance * (1 / sizes[i] + 1 / sizes[j])) for i, j in pairs]
@@ -221,7 +224,7 @@ def logistic(columns, options):
     yes, event = p >= options.get("cut", 0.5), y == 1
     tp, fp, fn, tn = (yes & event).sum(), (yes & ~event).sum(), (~yes & event).sum(), (~yes & ~event).sum()
     # The area under the ROC curve is Mann and Whitney's U, as a share of all pairs of an event and a non-event.
-    area = stats.mannwhitneyu(p[event], p[~event]).statistic / (event.sum() * (~event).sum())
+    area = stats.mannwhitneyu(p[event], p[~event]).statistic / (float(event.sum()) * float((~event).sum()))
     out = {"n": len(y), "events": y.sum(), "chi2": fit.llr, "df": len(x), "chi2_p": fit.llr_pvalue, "mcfadden": fit.prsquared, "aic": fit.aic, "auc": area,
            "tp": tp, "fp": fp, "fn": fn, "tn": tn, "sensitivity": tp / (tp + fn), "specificity": tn / (tn + fp)}
     for i in range(len(x) + 1):
@@ -376,7 +379,7 @@ def kmeans(columns, options):
     n, start = len(x), np.array(options["start"], dtype=float)
     fit = KMeans(n_clusters=len(start), init=start, n_init=1, max_iter=300, tol=0, algorithm="lloyd").fit(z)
     m = min(n, 2000)
-    rows = np.arange(m) * n // m
+    rows = np.arange(m, dtype=np.int64) * n // m
     out = {"n": n, "k": len(start), "inertia": fit.inertia_, "explained": 1 - fit.inertia_ / (z**2).sum(), "silhouette": silhouette_score(z[rows], fit.labels_[rows])}
     sizes = np.bincount(fit.labels_, minlength=len(start))
     for i, c in enumerate(sorted(range(len(start)), key=lambda c: (-sizes[c], fit.cluster_centers_[c][0]))):
