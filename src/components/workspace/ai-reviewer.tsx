@@ -48,7 +48,7 @@ export function AiReviewer({ run, on }: { run: Run; on: boolean }) {
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-language`} className="block text-sm font-medium">Write in</label>
-          <Select id={`${id}-language`} className="w-48" value={language} onChange={(e) => setLanguage(e.target.value as Language)}><option value="en">English</option><option value="id">Bahasa Indonesia</option></Select>
+          <Select id={`${id}-language`} className="w-56" value={language} onChange={(e) => setLanguage(e.target.value as Language)}><option value="en">English</option><option value="id">Bahasa Indonesia</option></Select>
         </div>
         <Button type="button" disabled={Boolean(state.busy)} onClick={() => void ask("review")}>{working("review")}{state.busy === "review" ? "Reviewing" : "Review the method"}</Button>
         <Button type="button" variant="outline" className="h-11" disabled={Boolean(state.busy)} onClick={() => void ask("paragraph")}>{working("paragraph")}{state.busy === "paragraph" ? "Writing" : "Draft a discussion paragraph"}</Button>
