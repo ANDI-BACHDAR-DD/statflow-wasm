@@ -16,8 +16,8 @@ export async function generate<T>(models: LanguageModel[], { schema, system, pro
     try {
       const { output } = await generateText({
         model, output: Output.object({ schema }), system, prompt, temperature: 0.2,
-        // With another model waiting, retrying an overloaded one only spends its time.
-        maxRetries: last ? 1 : 0,
+        // "Overloaded" often passes within two seconds, which is less than the next model needs to answer.
+        maxRetries: 1,
         abortSignal: AbortSignal.timeout(last ? left : Math.min(left, PATIENCE_MS)),
         providerOptions: { google: { thinkingConfig: { thinkingLevel: "medium" } } },
       });
