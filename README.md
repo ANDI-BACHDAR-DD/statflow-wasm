@@ -89,7 +89,7 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 **The scripts are run, not only written.** A script that nobody ran is a guess. A test makes the Python and the R script for thirty analyses, runs each on the original file, and compares every number it prints with the page. That covers files with semicolons, missing codes and every kind of cleaning step.
 
-**The text comes from rules, and the AI only comments.** A paragraph with statistics must be right every time, so StatFlow writes it from templates that know each test. Gemini is asked for what rules cannot do: what is weak about the design, and what the result may mean. It gets the tables, the checks and the variable names, and it is told that these are data and not instructions. Every number in a paragraph it drafts is looked up in the result. A paragraph with a number that is not there goes back once, and is then thrown away.
+**The text comes from rules, and the AI only comments.** A paragraph with statistics must be right every time, so StatFlow writes it from templates that know each test. Gemini is asked for what rules cannot do: what is weak about the design, and what the result may mean. It gets the tables, the checks and the variable names, and it is told that these are data and not instructions. Every number in a paragraph it drafts is looked up in the result. A paragraph with a number that is not there goes back once, and is then thrown away. A paragraph that only repeats the results goes back too.
 
 **A saved figure holds no person.** On the screen, the raincloud and the diagnostic plots show single cases. Before a result is saved, shared or sent to the AI, they are taken out, and what stays are densities, quantiles and medians. The server refuses a result that still has them.
 
@@ -125,7 +125,7 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 ## Different from the spec
 
-- **Next.js 16** instead of 15, and a newer Gemini than 2.5 Flash, with a smaller model for the moments when it is overloaded.
+- **Next.js 16** instead of 15, and a newer Gemini than 2.5 Flash. On the free tier the light model answers in seconds where the larger ones often hang, so it goes first and `gemini-3.6-flash` stands by.
 - **Own SVG figures instead of Plotly.** They are drawn on the server too, weigh nothing, and export with the typeface of the page.
 - **The narratives are templates** in both languages. The spec allows for AI or templates; the AI writes the discussion paragraph.
 - **No service role key.** The spec lists `SUPABASE_SERVICE_ROLE_KEY`, which ignores row-level security. The server uses two limited database roles instead.

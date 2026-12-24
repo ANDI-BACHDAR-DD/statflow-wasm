@@ -4,10 +4,13 @@ import type { LanguageModel } from "ai";
 import { env } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 
-/** The spec names gemini-2.5-flash, which Google no longer offers to new API keys. GEMINI_MODEL overrides this. */
-const DEFAULT_MODEL = "gemini-3.6-flash";
+/**
+ * The spec names gemini-2.5-flash, which Google no longer offers to new API keys. On the free tier the larger Flash models
+ * often leave a request waiting for half a minute, and the light one answers in seconds. GEMINI_MODEL overrides this.
+ */
+const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 /** Tried when the first model is overloaded or slow. */
-const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const FALLBACK_MODEL = "gemini-3.6-flash";
 
 export const aiReady = () => Boolean(env().GEMINI_API_KEY);
 

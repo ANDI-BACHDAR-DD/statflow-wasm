@@ -4,7 +4,7 @@ import { AppError } from "@/lib/errors";
 import { log } from "@/lib/log";
 
 const DEADLINE_MS = 50_000;
-const PATIENCE_MS = 25_000;
+const PATIENCE_MS = 20_000;
 
 /** One structured answer. The models are tried in order, and a later one only when the one before is overloaded or slow. */
 export async function generate<T>(models: LanguageModel[], { schema, system, prompt, startedAt = Date.now() }: { schema: z.ZodType<T>; system: string; prompt: string; startedAt?: number }): Promise<T> {
@@ -19,7 +19,7 @@ export async function generate<T>(models: LanguageModel[], { schema, system, pro
         // With another model waiting, retrying an overloaded one only spends its time.
         maxRetries: last ? 1 : 0,
         abortSignal: AbortSignal.timeout(last ? left : Math.min(left, PATIENCE_MS)),
-        providerOptions: { google: { thinkingConfig: { thinkingLevel: "low" } } },
+        providerOptions: { google: { thinkingConfig: { thinkingLevel: "medium" } } },
       });
       return output;
     } catch (error) {

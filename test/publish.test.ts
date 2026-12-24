@@ -206,6 +206,16 @@ describe("the AI reviewer", () => {
     await expect(askAi({ models: [fake(bad).model], ask: "paragraph", run: trial(), language: "en" })).rejects.toMatchObject({ code: "AI_WRONG_NUMBER" });
   });
 
+  test("a discussion that only repeats the results is asked for again", async () => {
+    const copy = { paragraph: "*W* = .61 and *W* = .75, *F*(1, 225) = 0.44, *p* = .506, *Mdn* = 5.41, *n* = 113, *Mdn* = 7.83, *n* = 114, *U* = 5021, *p* = .004, *r* = −.22." };
+    const good = { paragraph: "Drug A was followed by a CRP that was 1.88 mg/L lower, a small difference." };
+    const second = fake(copy, good);
+    expect(await askAi({ models: [second.model], ask: "paragraph", run: trial(), language: "en" })).toEqual({ kind: "paragraph", ...good });
+    expect(second.prompts[1]).toContain("repeated the results");
+    // Twice is accepted: it is dull, and not wrong.
+    expect((await askAi({ models: [fake(copy).model], ask: "paragraph", run: trial(), language: "en" })).kind).toBe("paragraph");
+  });
+
   test("numbers are recognized in both ways of writing them", () => {
     const source = "p = .004, U = 5,021, W = .61, b = −0.786, 62%";
     expect(foreignNumbers("*p* = 0,004; *U* = 5.021; 61%; turun 0,786 pada taraf 0,05 dengan 95% CI", source)).toEqual([]);

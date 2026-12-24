@@ -67,7 +67,7 @@ export async function closeLink(input: unknown): Promise<Done> {
 }
 
 /** Raise this after changing the instructions in ai/review.ts, or old answers keep coming. */
-const PROMPT_VERSION = 1;
+const PROMPT_VERSION = 2;
 
 /** A review or a paragraph from Gemini, about a result that was saved or not. The model sees the summary in run-input.ts and no data. */
 export async function askReviewer(input: unknown): Promise<Done<{ answer: AiAnswer }>> {
