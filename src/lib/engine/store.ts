@@ -172,6 +172,11 @@ export function setRecipe(recipe: RecipeStep[]) {
   set({ recipe });
   changed();
 }
+/** Puts back what the steps and the codebook were before a change. */
+export function restore({ recipe, variables }: Pick<State, "recipe" | "variables">) {
+  set({ recipe, variables });
+  changed();
+}
 export const addStep = (step: RecipeStep) => setRecipe([...get().recipe, step]);
 
 export function setVariable(name: string, patch: Partial<Column>) {

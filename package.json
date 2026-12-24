@@ -7,7 +7,7 @@
   },
   "type": "module",
   "scripts": {
-    "assets": "node scripts/copy-duckdb.mjs",
+    "assets": "node scripts/copy-duckdb.mjs && node scripts/copy-pyodide.mjs",
     "predev": "npm run assets",
     "dev": "next dev",
     "prebuild": "npm run assets",
@@ -16,7 +16,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "datasets": "python3 scripts/datasets/generate.py && python3 scripts/datasets/reference.py"
+    "datasets": "python3 scripts/datasets/generate.py && python3 scripts/datasets/reference.py",
+    "engine": "python3 scripts/engine/fixtures.py"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "^1.33.1-dev57.0",
@@ -34,6 +35,7 @@
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "postgres": "^4.3.0",
+    "pyodide": "314.0.8",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -9,9 +9,10 @@ Statistics software for the browser. It checks a test's assumptions before it sh
 1. Press "Open the demo lab", open "E-commerce churn and revenue" and go to "Data check". It has read 50,000 rows in your browser, and found the variable that leaks the outcome.
 2. Press one of the suggested fixes, then look at "Data view": the step is listed with what it did, and can be switched off again. "Show the SQL behind these steps" prints the whole chain.
 3. On the dashboard, open a file of your own with the browser's network tab open. The only thing that leaves is the codebook.
-4. Open "Regional minimum wage policy" to see one policy judged by difference-in-differences and by matching, each with tables, an APA paragraph in English and Indonesian, LaTeX, Python and R.
+4. Open "Randomized clinical trial", go to "Analyze" and press "Run analysis". StatFlow shows the t test, says why it is not safe for this data, and offers the Mann–Whitney test. The answer changes from p = .120 to p = .004. A line under the title says when Python has confirmed the numbers.
+5. Open "Regional minimum wage policy" to see one policy judged by difference-in-differences and by matching, each with tables, an APA paragraph in English and Indonesian, LaTeX, Python and R.
 
-**Status:** phase 2 of 4. Opening, describing, checking and cleaning data is live. Running tests in the browser comes in phase 3, publishing in phase 4.
+**Status:** phase 3 of 4. Opening, cleaning and analysing data is live. Saving your own results, diagnostic plots, APA text and share links for them come in phase 4.
 
 ## How it fits together
 
@@ -21,11 +22,14 @@ flowchart TB
   subgraph browser["Browser, cross-origin isolated by COOP and COEP headers"]
     subgraph workers["Web Workers"]
       reader["File reader<br/>encoding, sheets, Parquet pages"] -->|"CSV bytes or Arrow"| duck["DuckDB-Wasm<br/>types, codebook, cleaning steps, data check"]
-      duck --> py["Pyodide<br/>scipy, statsmodels, scikit-learn<br/><i>phase 3</i>"]
+      duck -->|"the columns of one test"| ts["TypeScript engine<br/>answers in milliseconds"]
+      duck -->|"the same columns"| py["Pyodide<br/>scipy, statsmodels, scikit-learn"]
     end
     duck -->|"rows in view, sums and counts"| ui["Interface<br/>grid, codebook, steps, results"]
     duck <-->|"copy of the file"| idb[("IndexedDB")]
-    py -->|"statistics only"| ui
+    ts -->|"statistics"| guard{"Assumption guard<br/>do both engines agree?<br/>does the test fit the data?"}
+    py -->|"the same statistics"| guard
+    guard --> ui
   end
   ui -->|"codebook, cleaning steps, results"| server["Next.js on Vercel"]
   server -->|"as statflow_member, row-level security"| pg[("Supabase PostgreSQL<br/>schema statflow")]
@@ -33,6 +37,22 @@ flowchart TB
 ```
 
 The line that matters is the one that is not there: from the file, or from a worker, to the server.
+
+## What it can calculate
+
+| Analysis | Methods | What the guard checks |
+| --- | --- | --- |
+| Compare groups | Student, Welch, Mann–Whitney; ANOVA with Tukey, Welch's ANOVA with Games–Howell, Kruskal–Wallis with Dunn and Holm. Cohen's d, Hedges' g, η², ω², ε² and rank-biserial r, with intervals | Shapiro–Wilk and skewness in each group, Levene, measurement scale. Offers the test that fits |
+| Two measurements | Paired t test, Wilcoxon signed-rank | Normality of the differences |
+| Correlation | Pearson, Spearman | Skew, and how far the two are apart |
+| Linear regression | OLS with b, β, VIF; standard errors as usual or robust (HC3) | Breusch–Pagan, residuals, multicollinearity, Durbin–Watson. Offers HC3 |
+| Logistic regression | Odds ratios, AUC, confusion matrix | Events per predictor, multicollinearity, leakage. Refuses perfect separation |
+| Difference-in-differences | Two-way fixed effects, errors clustered by case; HC1 without a panel | Trends before the change, one date of change, number of clusters |
+| Propensity score matching | 1:1 nearest neighbour with a caliper; panels are reduced to one row per case | Balance, common support |
+| Scale reliability | Cronbach's α with an interval, McDonald's ω, item–total statistics | Items worded in reverse, items that do not fit |
+| Principal components | Varimax, scree plot | KMO, Bartlett, communalities |
+| K-means | Twenty starting points, silhouette for 2 to 8 clusters | Whether there are clusters at all |
+| Sample size and power | t tests and ANOVA, from the noncentral distributions | |
 
 ## The built-in datasets
 
@@ -49,7 +69,17 @@ All four are simulated from fixed seeds, with the true effect written into the g
 
 ## Decisions worth explaining
 
-**Every number is computed twice.** Each saved analysis has a Python script (scipy, statsmodels) and an R script in `scripts/repro`. `reference.py` runs both and stops when any of the 178 values differ in the first four digits. The engine that will run in the browser is going to be tested against the same file.
+**Every number is computed twice.** Each saved analysis has a Python script (scipy, statsmodels) and an R script in `scripts/repro`. `reference.py` runs both and stops when any of the 178 values differ in the first four digits. 
+
+**In the browser it is computed twice as well.** Python takes a while to download, so a TypeScript engine answers first. Then the same columns go to SciPy, statsmodels or scikit-learn, which run in the page as WebAssembly, and every number is compared. The two implementations share nothing but the names of the results. If they agree, the page says so. If they do not, it shows the values from Python and says how many differed. `npm run engine` runs the Python file on 29 cases, has R confirm 1,468 numbers, and stores them; the tests hold both engines against that file.
+
+**The guard looks at the size of the sample, not only at a p-value.** With thousands of cases, Shapiro–Wilk rejects data that is perfectly fine for a t test, and with ten it lets nearly everything pass. StatFlow calls a sample too skewed when it has fewer than 25 times the squared skewness in cases (Cochran's rule), or fewer than 30. So 113 patients with a skewness of 4.1 need another test, and 81 customers with 0.7 do not.
+
+**It asks before it switches.** The test you chose is shown, with the reason why it is not safe and one button to the better one. All candidates stand side by side in a table, and when the means and the ranks tell different stories, the page says that too.
+
+**It refuses rather than prints nonsense.** Perfect separation, a predictor that can be computed from others, a constant variable and a case that is treated in one row and not in the next each get a sentence that names the problem, instead of a table with enormous standard errors.
+
+**Python is self-hosted.** The runtime comes from npm. The scientific packages are only on Pyodide's CDN, so the build downloads them, compares their SHA-256 with the lock file in the npm package, and serves them from StatFlow's address. That keeps the rule that a page may talk to nobody else. A deployment without them fails instead of quietly going out without its second opinion.
 
 **Your rows cannot leave, and that is checked in four places.** The page's content security policy lets it talk to StatFlow's own server only. DuckDB is served from the same address, with its extension downloads turned off. The server refuses any field it does not know, and the codebook it accepts is counts and sums. Before saving, categories with fewer than five cases are added up and identifiers are saved without values, because in a column of names every category is a person.
 
@@ -80,6 +110,8 @@ All four are simulated from fixed seeds, with the true effect written into the g
 - **No `@tanstack/react-table`.** The grid shows rows as the database returns them, and sorting or grouping happens in SQL, so TanStack Virtual is enough.
 - **DuckDB comes from StatFlow's own address** and not from a CDN. `npm run assets` copies it from `node_modules` before every build.
 - **One workspace for each dataset.** The spec describes one workspace with four datasets, and a table where a workspace has one `dataset_name`. The lab is therefore the demo account, with four workspaces.
+- **Fewer Python packages at the start.** Group comparisons, correlations, panels and components need only SciPy. statsmodels, pandas and scikit-learn are downloaded when an analysis asks for them.
+- **No observed power.** The spec asks for post-hoc power. Calculated from the effect in the same data, it only repeats the p-value, so the planner asks for the smallest effect that would matter, and shows the power for the cases you have.
 - **Extra columns:** `dataset_slug`, `is_sample` and `session_key` on workspaces, `title` on analysis runs, `demo_seeded_at` on profiles.
 - **Five saved analyses** instead of four, because the policy dataset is judged by two methods.
 
@@ -105,7 +137,9 @@ psql "$ADMIN_DATABASE_URL" -v demo_password_hash="'<bcrypt hash of DEMO_PASSWORD
 
 `GET /api/health` says whether the app is configured and reaches the database as the right role.
 
-To rebuild the datasets: `pip install -r scripts/datasets/requirements.txt`, then `npm run datasets`. With R and its `sandwich` package installed, the R scripts are checked too.
+To rebuild the datasets: `pip install -r scripts/datasets/requirements.txt`, then `npm run datasets`. With R and its `sandwich` package installed, the R scripts are checked too. `npm run engine` does the same for the statistics.
+
+`npm run assets` downloads about 40 MB of Python packages into `node_modules/.cache` the first time. Without a connection the app still runs, and says that Python is not available.
 
 ## Tests
 
@@ -115,7 +149,9 @@ npm test
 
 They rebuild a throwaway database from the real migrations and check row-level security, the demo, shared links, the datasets against their codebook and checksums, what each dataset is meant to show, APA and LaTeX output, and the headers.
 
-The engine is tested in Node with the same WebAssembly build of DuckDB that the browser loads. It has to describe all four datasets exactly as pandas did, bin by bin, and to arrive at the reference value of Cronbach's alpha after the cleaning steps.
+The statistics are held against `test/fixtures/engine.json`, in TypeScript and, where the packages are present, in Pyodide itself. CI always has them. Other tests go the whole way from a CSV file to the sentence on the page, and check that the guard picks the right test for equal, unequal and skewed groups.
+
+The data engine is tested in Node with the same WebAssembly build of DuckDB that the browser loads. It has to describe all four datasets exactly as pandas did, bin by bin, and to arrive at the reference value of Cronbach's alpha after the cleaning steps.
 
 ## Author
 

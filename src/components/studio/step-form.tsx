@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import type { Column } from "@/lib/engine/compile";
 import { OPERATORS, recipeStep, type RecipeStep, type StepDraft, type StepType } from "@/lib/recipe";
+import { VariableChecklist } from "./variable-checklist";
 
 export const STEP_TEXT: Record<StepType, { name: string; about: string }> = {
   DROP_MISSING: { name: "Leave out missing rows", about: "Keeps only rows with a value in every variable you choose." },
@@ -24,7 +25,6 @@ export function StepForm({ columns, step, onSave, onCancel }: { columns: Column[
   const id = useId();
   const [type, setType] = useState<StepType>(step?.type ?? "DROP_MISSING");
   const [chosen, setChosen] = useState<string[]>(step && "columns" in step ? step.columns : []);
-  const [search, setSearch] = useState("");
   const [text, setText] = useState<Record<string, string>>(() => ({
     method: step && "method" in step ? step.method : "MEDIAN",
     lower: step?.type === "WINSORIZE" ? String(step.lower * 100) : "1", upper: step?.type === "WINSORIZE" ? String(step.upper * 100) : "99",
@@ -37,7 +37,6 @@ export function StepForm({ columns, step, onSave, onCancel }: { columns: Column[
 
   const numbersOnly = type !== "DROP_MISSING";
   const possible = columns.filter((c) => !numbersOnly || c.type !== "VARCHAR");
-  const visible = possible.filter((c) => `${c.name} ${c.label}`.toLowerCase().includes(search.toLowerCase()));
   const filtered = columns.find((c) => c.name === text.column);
 
   function submit() {
@@ -80,19 +79,7 @@ export function StepForm({ columns, step, onSave, onCancel }: { columns: Column[
           </div>
         </div>
       ) : (
-        <fieldset>
-          <legend className={label}>Variables{chosen.length > 0 && `, ${chosen.length} chosen`}</legend>
-          {possible.length > 8 && <Input aria-label="Search variables" placeholder="Search" className="mt-1.5 h-9 text-sm" value={search} onChange={(e) => setSearch(e.target.value)} />}
-          <div className="mt-1.5 max-h-56 overflow-y-auto rounded border border-[#8b8094]">
-            {visible.map((c) => (
-              <label key={c.name} title={c.label} className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-ground">
-                <input type="checkbox" className="size-4 accent-brand" checked={chosen.includes(c.name)} onChange={(e) => setChosen((now) => (e.target.checked ? [...now, c.name] : now.filter((n) => n !== c.name)))} />
-                <span className="truncate">{c.name}</span>
-              </label>
-            ))}
-            {!visible.length && <p className="px-3 py-2 text-sm text-muted">{possible.length ? "No variable matches." : "No variable holds numbers."}</p>}
-          </div>
-        </fieldset>
+        <VariableChecklist legend="Variables" items={possible} chosen={chosen} onChange={setChosen} empty="No variable holds numbers." />
       )}
 
       {(type === "IMPUTE" || type === "COMPUTE_SCALE") && (

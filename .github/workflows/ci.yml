@@ -37,6 +37,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The scientific Python packages come from Pyodide's CDN, are checked against known checksums, and are kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/pyodide
+          key: pyodide-${{ hashFiles('node_modules/pyodide/package.json') }}
+      - name: Python and DuckDB for the browser
+        run: npm run assets
       - name: Typecheck
         run: npm run typecheck
       - name: Lint

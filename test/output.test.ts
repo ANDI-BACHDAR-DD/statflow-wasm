@@ -9,8 +9,8 @@ import { latexTable, toLatex } from "@/lib/stats/latex";
 const [en, id] = [formatter("en"), formatter("id")];
 
 describe("numbers in APA style", () => {
-  test("p values have three decimals, no leading zero, and a floor", () => {
-    expect([0.0004, 0.00099, 0.001, 0.0041, 0.05, 0.12, 1].map(en.p)).toEqual(["*p* < .001", "*p* < .001", "*p* = .001", "*p* = .004", "*p* = .050", "*p* = .120", "*p* = 1.000"]);
+  test("p values have three decimals, no leading zero, and limits at both ends", () => {
+    expect([0.0004, 0.00099, 0.001, 0.0041, 0.05, 0.12, 1].map(en.p)).toEqual(["*p* < .001", "*p* < .001", "*p* = .001", "*p* = .004", "*p* = .050", "*p* = .120", "*p* > .999"]);
   });
   test("a zero before the point stays only where a value can exceed 1", () => {
     expect([en.n(0.5), en.r(0.5), en.n(-0.785), en.r(-0.22), en.n(12)]).toEqual(["0.50", ".50", "−0.79", "−.22", "12.00"]);

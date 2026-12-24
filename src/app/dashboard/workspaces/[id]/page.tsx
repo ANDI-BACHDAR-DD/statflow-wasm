@@ -37,7 +37,8 @@ export default async function WorkspacePage({ params }: PageProps<"/dashboard/wo
         output={w.runs.length ? <div className="divide-y pt-8">{w.runs.map((run) => <RunView key={run.id} run={run} />)}</div> : (
           <div className="max-w-2xl py-12">
             <h2 className="text-2xl font-bold">No analyses yet</h2>
-            <p className="mt-2 text-muted">Running a test comes with the statistics engine in phase 3. Until then you can describe your variables, clean the data and check it. The demo lab has finished analyses to look at.</p>
+            <p className="mt-2 text-muted">Tests run in your browser, on the cleaned data. Their results stay in this tab for now: saving them, with a report to share, comes in phase 4.</p>
+            <Button asChild className="mt-5"><Link href="?view=analyze">Run an analysis</Link></Button>
           </div>
         )}
         about={dataset && (

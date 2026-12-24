@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { renameTo } from "@/app/dashboard/actions";
+import { AnalyzePanel } from "@/components/analyze/analyze-panel";
 import { Button } from "@/components/ui/button";
 import { FormMessage, Input } from "@/components/ui/field";
 import { VariableTable } from "@/components/workspace/variable-table";
@@ -20,7 +21,7 @@ import { VariableEditor } from "./variable-editor";
 // It measures itself, which has no meaning on the server.
 const DataGrid = dynamic(() => import("./data-grid").then((m) => m.DataGrid), { ssr: false });
 
-const VIEWS = [["output", "Output"], ["variables", "Variable view"], ["data", "Data view"], ["check", "Data check"]] as const;
+const VIEWS = [["output", "Output"], ["variables", "Variable view"], ["data", "Data view"], ["check", "Data check"], ["analyze", "Analyze"]] as const;
 type View = (typeof VIEWS)[number][0];
 
 /** One workspace. The results come from the server; the other views work on the data, which only this browser has. */
@@ -88,6 +89,7 @@ export function Studio({ workspace, hasRuns, output, about }: { workspace: Opene
           {cleaned ? (
             <>
               {view === "variables" && <VariableEditor variables={state.variables} cleaned={cleaned} />}
+              {view === "analyze" && <AnalyzePanel workspaceId={workspace.id} cleaned={cleaned} version={state.version} />}
               {view === "check" && <HealthPanel variables={state.variables} cleaned={cleaned} busy={state.busy} />}
               {view === "data" && (
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_21rem]">

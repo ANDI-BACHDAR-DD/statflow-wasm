@@ -1,13 +1,14 @@
 "use client";
 
-import { Check } from "lucide-react";
-import { useId } from "react";
+import { Check, Undo2 } from "lucide-react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import type { Column } from "@/lib/engine/compile";
 import { LIMITS, type Finding, type Fix } from "@/lib/engine/health";
 import type { Cleaned } from "@/lib/engine/run";
-import { addStep, setVariable } from "@/lib/engine/store";
+import { restore, setRecipe, setVariable, useStudio } from "@/lib/engine/store";
+import { describeStep, type RecipeStep, type StepDraft } from "@/lib/recipe";
 import { cn } from "@/lib/utils";
 import { newStep } from "./recipe-panel";
 
@@ -16,16 +17,43 @@ const KIND: Record<Finding["kind"], { name: string; tone: string }> = {
   MISSING: { name: "Missing values", tone: "bg-warn-soft text-warn" }, SKEW: { name: "Skewed", tone: "bg-warn-soft text-warn" }, DUPLICATE: { name: "Repeated", tone: "bg-warn-soft text-warn" },
 };
 
+/** What was just done, and the state before it. The message goes away by itself when something else is changed. */
+type Done = { text: string; step?: string; before: { recipe: RecipeStep[]; variables: Column[] } };
+const content = ({ id: _id, enabled: _enabled, ...step }: RecipeStep) => JSON.stringify(Object.entries(step).sort(([a], [b]) => a.localeCompare(b)));
+
+/** The same step may be in the recipe already, switched off. Then it is switched on again, and not added a second time. */
+export function withStep(recipe: RecipeStep[], draft: StepDraft): { recipe: RecipeStep[]; id: string } {
+  const step = newStep(draft);
+  const same = recipe.find((s) => !s.enabled && content(s) === content(step));
+  return same ? { recipe: recipe.map((s) => (s === same ? { ...s, enabled: true } : s)), id: same.id } : { recipe: [...recipe, step], id: step.id };
+}
+
 /** The problems found in the cleaned data, each with the ways to deal with it. Fixing one runs the check again. */
 export function HealthPanel({ variables, cleaned, busy }: { variables: Column[]; cleaned: Cleaned; busy: boolean }) {
   const id = useId();
   const outcome = variables.find((v) => v.role === "OUTCOME");
+  const recipe = useStudio((s) => s.recipe);
+  const [done, setDone] = useState<Done>();
   function apply(fix: Fix) {
-    if ("step" in fix) addStep(newStep(fix.step));
-    else if ("exclude" in fix) setVariable(fix.exclude, { excluded: true });
-    else setVariable(fix.code.column, { missingCodes: [...(variables.find((v) => v.name === fix.code.column)?.missingCodes ?? []), fix.code.value] });
+    const before = { recipe, variables };
+    if ("step" in fix) {
+      const next = withStep(recipe, fix.step);
+      setRecipe(next.recipe);
+      setDone({ text: describeStep(fix.step), step: next.id, before });
+    } else if ("exclude" in fix) {
+      setVariable(fix.exclude, { excluded: true });
+      setDone({ text: `${fix.exclude} is left out of analyses`, before });
+    } else {
+      const { column, value } = fix.code;
+      setVariable(column, { missingCodes: [...(variables.find((v) => v.name === column)?.missingCodes ?? []), value] });
+      setDone({ text: `${String(value).replace("-", "−")} in ${column} now counts as missing`, before });
+    }
   }
+  // Only the newest change can be undone here. If the step is gone, or switched off elsewhere, there is nothing to undo.
+  const report = done?.step ? cleaned.steps.find((s) => s.step.id === done.step) : undefined;
+  const shown = done && (!done.step || recipe.some((s) => s.id === done.step && s.enabled)) ? done : undefined;
   function choose(name: string) {
+    setDone(undefined);
     if (outcome) setVariable(outcome.name, { role: undefined });
     if (name) setVariable(name, { role: "OUTCOME" });
   }
@@ -33,6 +61,14 @@ export function HealthPanel({ variables, cleaned, busy }: { variables: Column[];
   return (
     <div className="grid gap-x-14 gap-y-10 lg:grid-cols-[1fr_19rem]">
       <section aria-labelledby="findings" aria-busy={busy}>
+        <div aria-live="polite">
+          {shown && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded bg-ok-soft px-4 py-3 text-ok">
+              <p className="flex min-w-0 items-start gap-2 wrap-anywhere"><Check className="mt-0.5 size-5 shrink-0" aria-hidden /><span>{shown.text}{shown.step && `. ${busy ? "Running the steps" : (report?.problem ?? report?.effect ?? "")}`}</span></p>
+              <Button variant="outline" size="sm" className="text-ink" disabled={busy} onClick={() => { restore(shown.before); setDone(undefined); }}><Undo2 aria-hidden />Undo</Button>
+            </div>
+          )}
+        </div>
         <h2 id="findings" className="text-2xl font-bold tracking-tight">{findings.length ? `${findings.length} ${findings.length === 1 ? "thing" : "things"} to look at` : "Nothing stands out"}</h2>
         {!findings.length && <p className="mt-2 flex items-center gap-2"><Check className="size-5 text-ok" aria-hidden />None of the checks found a problem in the cleaned data.</p>}
         {findings.length > 0 && (

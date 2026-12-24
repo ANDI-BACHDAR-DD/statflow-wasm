@@ -14,7 +14,7 @@ import { formatCount } from "@/lib/utils";
 const PHASES = [
   ["Datasets, saved results and accounts", "Four datasets with a codebook, five finished analyses with tables, narratives and code, and a private workspace for every account.", true],
   ["Your own data, in the browser", "CSV, Excel, Parquet and JSON files in DuckDB-Wasm, a data and variable view as in SPSS, cleaning steps you can switch off again, and a check for leaks and other problems.", true],
-  ["The statistics engine", "Python in WebAssembly, automatic assumption checks, regression, causal inference, reliability and sample size.", false],
+  ["The statistics engine", "Eleven kinds of analysis, from group comparisons to matching and sample size. Each one checks its assumptions first, and SciPy in your browser repeats the calculation.", true],
   ["Publishing", "Raincloud and diagnostic plots at 300 DPI, APA and LaTeX output, an AI reviewer that never sees your rows, and read-only links for your advisor.", false],
 ] as const;
 

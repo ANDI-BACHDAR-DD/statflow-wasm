@@ -18,11 +18,11 @@ export const ISOLATION_HEADERS = [
  */
 export const CONTENT_POLICY = "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
-const duckdb = JSON.parse(readFileSync("node_modules/@duckdb/duckdb-wasm/package.json", "utf8")) as { version: string };
+const versionOf = (name: string) => (JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8")) as { version: string }).version;
 
 const config: NextConfig = {
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_DUCKDB_PATH: `/duckdb/${duckdb.version}` },
+  env: { NEXT_PUBLIC_DUCKDB_PATH: `/duckdb/${versionOf("@duckdb/duckdb-wasm")}`, NEXT_PUBLIC_PYODIDE_PATH: `/pyodide/${versionOf("pyodide")}` },
   headers: async () => [
     {
       source: "/:path*",
@@ -35,7 +35,8 @@ const config: NextConfig = {
         { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ],
     },
-    { source: "/duckdb/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    // The version is in the path, so these never change.
+    { source: "/:engine(duckdb|pyodide)/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
   ],
 };
 

@@ -62,8 +62,13 @@ function wrap(db: AsyncDuckDB, connection: AsyncDuckDBConnection): Engine {
       return [name, typeof value === "bigint" ? Number(value) : ((value ?? null) as Cell)];
     })));
   });
+  const numbers = (sql: string) => inTurn(async () => {
+    const table = await connection.query(sql);
+    // A copy: the array may be a view of the whole answer, which would stay in memory as long as the view does.
+    return Object.fromEntries(table.schema.fields.map((f, i) => [f.name, Float64Array.from(table.getChildAt(i)!.toArray() as Float64Array)]));
+  });
   const engine: Engine = {
-    run, rows,
+    run, rows, numbers,
     async load(decoded) {
       if (decoded.kind === "arrow") {
         await run("drop table if exists imported");

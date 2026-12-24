@@ -122,6 +122,15 @@ StatFlow Wasm is a zero-upload, browser-native statistical analysis and economet
 - A step refers to columns by name and must not read the view before it twice: use window functions. Every column name goes through `ident()`, every value through `literal()` or `text()`.
 - `greatest()` and `least()` in DuckDB skip NULL. Guard them, or a missing value becomes the limit.
 - What a workspace saves passes `withoutRareCategories()` in the browser and the strict schema in `src/lib/workspace-input.ts` on the server. A new field of `Variable` has to be added there, or saving fails.
-- DuckDB extensions are off (`autoload_known_extensions`), so nothing is fetched from another server: Parquet, JSON and Excel are read in `decode.ts`. The policy `connect-src 'self'` in `next.config.ts` enforces it. Phase 3 has to serve Pyodide from this site too, or widen that rule for one address.
+- DuckDB extensions are off (`autoload_known_extensions`), so nothing is fetched from another server: Parquet, JSON and Excel are read in `decode.ts`. The policy `connect-src 'self'` in `next.config.ts` enforces it. Pyodide is served from this site too.
 - Use the `eh` build of DuckDB. The threaded `coi` build crashed while reading a million rows.
 - Copies of opened files are in IndexedDB by workspace id (`files.ts`), removed with the workspace and at sign-out.
+- Statistics (phase 3): `src/lib/stats/tests` (TypeScript) and `public/python/statflow.py` calculate the same numbers under the same names. Change both, add the case to `scripts/engine/fixtures.py` and the formula to `scripts/engine/check.R`, and run `npm run engine`. Never edit `test/fixtures/engine.json` by hand.
+- `src/lib/analysis`: `define` (forms, which scales a test takes), `prepare` (SQL to columns, refuses unusable data), `compute` (values and figure curves, in a worker), `report` (guard, checks, tables, sentences; pure, so switching a test calculates nothing), `engines` (workers), `store` (state of the tab). Only `engines` and `store` touch the browser.
+- Python runs in `public/python/worker.mjs`, a plain file: the bundler makes classic workers, and Pyodide needs a module worker. What a test needs besides SciPy is in `PACKAGES` in `statflow.py`; keep the first download small.
+- `scripts/copy-pyodide.mjs` fetches the wheels and checks their SHA-256. On CI and Vercel a failure stops the build. Locally it warns, and `test/python.test.ts` is skipped.
+- The normality rule is `normality()` in `report.ts` (Cochran: 25 × skewness², at least 30). Do not go back to a bare p < .05.
+- `Sql.numbers()` needs DOUBLE columns without NULL. Write `coalesce(…, 'nan'::double)` where a value can be missing.
+- Differences between two measurements are rounded to twelve digits before they are ranked, or 2.3 − 2.0 and 1.3 − 1.0 are no tie.
+- In report text a single `*` starts italics. For significance stars use `∗` (U+2217).
+- Results of the Analyze tab live in memory only. Phase 4 saves them, with narratives, LaTeX and code.

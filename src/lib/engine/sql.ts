@@ -5,6 +5,8 @@ export type Row = Record<string, Cell>;
 export interface Sql {
   run(sql: string): Promise<void>;
   rows(sql: string): Promise<Row[]>;
+  /** Whole columns at once, for a test. Every column has to be a DOUBLE without missing values: write NaN where one can be missing. */
+  numbers(sql: string): Promise<Record<string, Float64Array>>;
 }
 
 /** A column name comes from the user's file and can hold anything, a quote included. */
